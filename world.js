@@ -1,3 +1,4 @@
+import { landscape } from "./landscape.js";
 import { fieldKit } from "./field-kit.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -413,7 +414,7 @@ export function alien(kind) {
   return { root, update, scale };
 }
 export function gunModel(index) {
-  if(index>=3)return fieldKit(index);
+  if (index >= 3) return fieldKit(index);
   let g = new T.Group();
   g.scale.setScalar(0.72);
   g.rotation.y = 0.26;
@@ -561,7 +562,7 @@ export function gunModel(index) {
   }
   return g;
 }
-export function buildWorld(scene, m, index) {
+export function buildWorld(scene, m, index, terrainId) {
   const batch = new Map(),
     dummy = new T.Object3D();
   function put(geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
@@ -596,7 +597,7 @@ export function buildWorld(scene, m, index) {
   const sites = {},
     lamps = [],
     letters = "SABX",
-    indoors = index === 1;
+    indoors = terrainId === "tunnels";
   let terrain = indoors ? 0x112427 : index === 2 ? 0x243139 : 0x1a3038;
   scene.background = new T.Color(terrain);
   scene.fog = new T.FogExp2(terrain, 0.026);
@@ -612,6 +613,9 @@ export function buildWorld(scene, m, index) {
   const warm = new T.DirectionalLight(0xf7a464, 0.8);
   warm.position.set(30, 12, 40);
   scene.add(warm);
+  const ice = terrainId === "frost",
+    ash = terrainId === "ash";
+  const natural = ice || ash ? landscape(ice, put, scene, lamps) : null;
   for (let j = 0; j < m.map.length; j++)
     for (let i = 0; i < m.map[j].length; i++) {
       const ch = m.map[j][i],
@@ -626,6 +630,10 @@ export function buildWorld(scene, m, index) {
           [i, j + 1],
         ].some(([a, b]) => m.map[b]?.[a] && m.map[b][a] !== "#");
         if (!adjacent) continue;
+        if (natural) {
+          natural.ridge(x, z, k);
+          continue;
+        }
         const h = indoors ? 4.9 : 4.6 + (k % 3) * 0.42;
         box(
           indoors && k % 3 === 0 ? carapace : wall,
@@ -651,7 +659,7 @@ export function buildWorld(scene, m, index) {
         }
         continue;
       }
-      box(floor, x, -0.14, z, 5, 0.27, 5);
+      box(natural?.ground ?? floor, x, -0.14, z, 5, 0.27, 5);
       if (indoors) {
         box(wall, x, 4.95, z, 5, 0.3, 5);
         box(dark, x, 4.52, z, 5, 0.33, 0.26);
@@ -671,7 +679,7 @@ export function buildWorld(scene, m, index) {
           box(black, x, 4.41, z, 1.9, 0.08, 0.27);
         }
       }
-      if (k % 9 === 0) {
+      if (!natural && k % 9 === 0) {
         box(dark, x, 0.016, z, 2.4, 0.014, 0.73);
         for (let s = 0; s < 11; s++)
           box(steel, x - 1.1 + s * 0.22, 0.028, z, 0.05, 0.022, 0.72);
@@ -685,6 +693,10 @@ export function buildWorld(scene, m, index) {
         if (m.map[j + dj]?.[i + di] !== "#") continue;
         const xx = x + di * 2.38,
           zz = z + dj * 2.38;
+        if (natural) {
+          natural.edge(xx, zz, di, dj, k);
+          continue;
+        }
         if (k % 2 === 0) {
           box(black, xx, 2.97, zz, di ? 0.21 : 1.14, 0.34, dj ? 0.21 : 1.14);
           lamps.push({
@@ -740,7 +752,7 @@ export function buildWorld(scene, m, index) {
         }
       }
     }
-  if (!indoors) {
+  if (!indoors && !natural) {
     // Guyed gantries, suspended power feeds and antenna above the flooded approach.
     for (let n = 0; n < 4; n++) {
       let x = 10 + n * 14,
@@ -810,7 +822,7 @@ export function buildWorld(scene, m, index) {
       if (n % 5 === 0) link(dish, end, V(0, 4.2, 0), 0.055, dark);
     }
     part(dish, tube, rust, 0, 4.18, 0, 0.23, 0.76, 0.23);
-  } else {
+  } else if (indoors) {
     // The exchanger has insulated pressure vessels suspended between the galleries.
     for (let n = 0; n < 5; n++) {
       let x = 6 + n * 11,
@@ -821,7 +833,7 @@ export function buildWorld(scene, m, index) {
       cable(V(x - 3, 4.6, z), V(x + 4, 4.6, z + 3), 0.95);
     }
   }
-  if (!indoors) {
+  if (!indoors && !natural) {
     for (let n = 0; n < 33; n++) {
       const theta = n * 2.3999;
       let x = 30 + Math.sin(theta) * (48 + (n % 5) * 3),
@@ -844,7 +856,15 @@ export function buildWorld(scene, m, index) {
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
-  return { lamps, sites, moon, baseFog: indoors ? 0.035 : 0.023, indoors };
+  return {
+    lamps,
+    sites,
+    moon,
+    baseFog: indoors ? 0.035 : ice ? 0.038 : ash ? 0.03 : 0.023,
+    indoors,
+    ice,
+    ash,
+  };
 }
 
 // Keep reusable geometry and materials alive across sector loads.
