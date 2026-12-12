@@ -10,6 +10,7 @@ export function wilderness(id, { put, box, rod, steel, cyan, amber, lamps }) {
   const snow = id === "polar",
     temple = id === "ruins";
   const stone = outcrop(),
+    scree = outcrop(1),
     drift = snowbank(),
     slab = plating();
   const ground = snow
@@ -125,11 +126,12 @@ export function wilderness(id, { put, box, rod, steel, cyan, amber, lamps }) {
         zz = z + 2.42 * Math.cos((k + 7) * i + k * 0.65);
       const r = 0.029 + 0.05 * Math.abs(Math.sin(k + i * 5));
       if (!snow)
-        put(stone, rock, xx, 0.013, zz, r * 1.6, r * 0.82, r * 1.51, 0, k + i);
+        put(scree, rock, xx, 0.013, zz, r * 1.6, r * 0.82, r * 1.51, 0, k + i);
     }
     if (temple && k % 3 === 1)
       put(drift, water, x, 0.002, z, 2.26, 0.014, 1.29, 0, k);
-    if (snow) put(drift, ground, x, -0.11, z, 2.01, 0.15, 2.32, 0, k);
+    if (snow && k % 4 === 0)
+      put(drift, ground, x, -0.11, z, 2.01, 0.15, 2.32, 0, k);
   }
   function edge(x, z, di, dj, k, perimeter) {
     if (snow) {
@@ -153,14 +155,15 @@ export function wilderness(id, { put, box, rod, steel, cyan, amber, lamps }) {
         put(stone, rock, x, 0.42, z, 0.86, 1.01, 0.91, 0, k, 0.27);
     } else {
       for (let j = 0; j < 9; j++) {
-        const t = -2.4 + j * 0.55;
-        const r = 0.12 + ((k * 13 + j * 7) % 13) * 0.038;
+        const t = -2.4 + j * 0.55 + Math.sin(k + j * 71) * 0.13;
+        const recess = Math.cos(k * 13 + j * 3.7) * 0.27;
+        const r = 0.12 + ((k * 29 + j * 7) % 13) * 0.038;
         put(
-          stone,
+          scree,
           rock,
-          x + dj * t,
+          x + dj * t + di * recess,
           0.02,
-          z + di * t,
+          z + di * t + dj * recess,
           r * 1.65,
           r,
           r * 1.41,
@@ -198,14 +201,29 @@ export function wilderness(id, { put, box, rod, steel, cyan, amber, lamps }) {
           );
       }
     }
-    if (perimeter && k % 4 === 0) {
+    if (perimeter) {
+      // Extend the ground below the walkable ridge into the distant valley.
+      put(
+        drift,
+        ground,
+        x + di * 2.9,
+        -1.64,
+        z + dj * 2.9,
+        5.5,
+        1.49,
+        5.5,
+        0,
+        k,
+      );
+    }
+    if (perimeter && k % 4 === 0 && k !== 54) {
       if (temple) monolith(x + di * 4, z + dj * 4, 8 + (k % 14), 3.3);
       else
         put(
           stone,
           rock,
           x + di * 5,
-          1,
+          -0.52,
           z + dj * 5,
           2.46,
           2.6 + (k % 5),
