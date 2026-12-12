@@ -179,3 +179,14 @@ export const missions = [
     exit: "Access the transmitter",
   },
 ];
+export const endings = {
+  beam: [
+    "Needle in the rain",
+    "Ray sends the six names through a beam no wider than the berth. For seven minutes the receiver stays silent. Then the tug flashes its running lights: three short, two long. Six sleepers make it aboard. The station keeps calling roll. Nobody answers.",
+  ],
+  open: [
+    "All stations",
+    "Ray keys the open channel. Every tug on the coast answers. Six sleepers come home, and forty-three families hear the lost shift’s final tape. Weeks later, a buoy in deep space clocks in for the night.",
+  ],
+};
+
