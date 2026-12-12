@@ -1,0 +1,44 @@
+let ctx,
+  bus,
+  wind,
+  lp,
+  hum,
+  volume = 0.65;
+export function volumeSet(v) {
+  volume = v;
+  if (bus) bus.gain.value = v * 0.7;
+}
+export function startSound() {
+  if (!ctx) {
+    ctx = new AudioContext();
+    bus = ctx.createGain();
+    bus.gain.value = volume * 0.7;
+    bus.connect(ctx.destination);
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+    const a = buf.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    wind = ctx.createBufferSource();
+    wind.buffer = buf;
+    wind.loop = true;
+    lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 600;
+    const g = ctx.createGain();
+    g.gain.value = 0.13;
+    wind.connect(lp).connect(g).connect(bus);
+    wind.start();
+    hum = ctx.createOscillator();
+    hum.frequency.value = 46;
+    let hg = ctx.createGain();
+    hg.gain.value = 0.035;
+    hum.connect(hg).connect(bus);
+    hum.start();
+  }
+  ctx.resume().catch(() => {});
+}
+export function weatherSound(w) {
+  if (lp) lp.frequency.setTargetAtTime(240 + w * 1500, ctx.currentTime, 0.5);
+}
+export function quiet() {
+  ctx?.suspend().catch(() => {});
+}
