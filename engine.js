@@ -995,3 +995,94 @@ function spark(where, color, size = 0.12) {
   scene.add(mesh);
   effects.push({ mesh, life: 0.13, max: 0.13 });
 }
+function fire() {
+  if (cool > 0 || reload) return;
+  if (!mags[slot]) {
+    load();
+    cool = 0.2;
+    return;
+  }
+  const g = guns[slot];
+  mags[slot]--;
+  cool = g.delay;
+  kick = slot === 2 ? 1 : 0.55;
+  flash.color.setHex(g.color);
+  flash.intensity = 13;
+  pulseSound(slot);
+  cam.updateMatrixWorld(true);
+  let origin = cam.position.clone(),
+    start = cam.localToWorld(v(0.24 * (1 - aimBlend), -0.18, -0.85));
+  let marked = false;
+  for (let p = 0; p < g.pellets; p++) {
+    ray.setFromCamera(
+      new T.Vector2(
+        (Math.random() - 0.5) * g.spread * (1 - 0.45 * aimBlend),
+        (Math.random() - 0.5) * g.spread * (1 - 0.45 * aimBlend),
+      ),
+      cam,
+    );
+    let rd = ray.ray.direction,
+      end = origin.clone().addScaledVector(rd, 65);
+    let dist = 65;
+    for (let n = 0.4; n < dist; n += 0.32) {
+      tmp.copy(origin).addScaledVector(rd, n);
+      if (!open(...cell(tmp)) || tmp.y < 0 || (world.indoors && tmp.y > 4.7)) {
+        dist = n;
+        break;
+      }
+    }
+    let hit = null;
+    for (const a of foes) {
+      if (a.hp <= 0 || a.delay > 0) continue;
+      for (const [height, radius] of [
+        [1.32, 0.56],
+        [1.97, 0.38],
+        [0.66, 0.39],
+      ]) {
+        let k = a.scale;
+        tmp.copy(a.root.position);
+        tmp.y += height * k;
+        const along = tmp.clone().sub(origin).dot(rd);
+        if (
+          along > 0 &&
+          along < dist &&
+          ray.ray.distanceSqToPoint(tmp) < (radius * k) ** 2
+        ) {
+          dist = along;
+          hit = a;
+        }
+      }
+    }
+    end.copy(origin).addScaledVector(rd, dist);
+    if (!p || slot === 2) particle(start, end, g.color);
+    if (hit) {
+      marked = true;
+      hit.hp -= g.damage;
+      hit.active = true;
+      hit.flinch = hit === boss ? 0 : 0.06;
+      spark(end, 0xbad17d);
+      if (hit.hp <= 0) {
+        killed.push(hit.id);
+        hit.deathAge = 0;
+        hit.root.position.y = 0;
+        if (hit === boss) rumble();
+        for (let i = 0; i < 8; i++) {
+          const velocity = v(
+            Math.random() - 0.5,
+            Math.random() * 0.9,
+            Math.random() - 0.5,
+          ).multiplyScalar(4);
+          spark(end, i % 3 ? 0x85b8a4 : 0xffbe6c, 0.04);
+          const mote = effects.at(-1);
+          mote.velocity = velocity;
+          mote.life = mote.max = 0.25 + Math.random() * 0.22;
+        }
+        fx(370, 43, 0.34, "sawtooth", 0.13);
+      }
+    } else if (dist < 64) spark(end, 0xf2a65e, 0.055);
+  }
+  if (marked) {
+    $("aim").className = "hit";
+    setTimeout(() => ($("aim").className = ""), 120);
+  }
+}
