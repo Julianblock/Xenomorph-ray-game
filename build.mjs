@@ -19,6 +19,7 @@ const art = Object.fromEntries(
     "ray",
     "face",
     "pack",
+    "parka",
     "bulkhead",
     "deck",
     "sky",
