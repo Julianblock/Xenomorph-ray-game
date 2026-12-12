@@ -83,3 +83,27 @@ const tmp = v(),
   dir = v(),
   ray = new T.Raycaster(),
   sphere = new T.SphereGeometry(1, 8, 6);
+const cell = (p) => [Math.round(p.x / CELL), Math.round(p.z / CELL)];
+function open(x, z) {
+  return !!mission.map[z]?.[x] && mission.map[z][x] !== "#";
+}
+function canStand(x, z, r = 0.32) {
+  return [
+    [-r, -r],
+    [r, -r],
+    [-r, r],
+    [r, r],
+  ].every(([a, b]) =>
+    open(Math.round((x + a) / CELL), Math.round((z + b) / CELL)),
+  );
+}
+function slide(o, dx, dz) {
+  const free = (x, z) =>
+    canStand(x, z) &&
+    !["A", "B", "X"].some((key) => {
+      const p = world.sites[key];
+      return Math.abs(x - p.x) < 0.86 && Math.abs(z - p.z) < 0.64;
+    });
+  if (free(o.x + dx, o.z)) o.x += dx;
+  if (free(o.x, o.z + dz)) o.z += dz;
+}
