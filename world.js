@@ -1,3 +1,4 @@
+import { fieldKit } from "./field-kit.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -412,6 +413,7 @@ export function alien(kind) {
   return { root, update, scale };
 }
 export function gunModel(index) {
+  if(index>=3)return fieldKit(index);
   let g = new T.Group();
   g.scale.setScalar(0.72);
   g.rotation.y = 0.26;
