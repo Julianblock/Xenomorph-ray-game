@@ -1,3 +1,4 @@
+import { resonator } from "./resonator.js";
 import { frontier } from "./frontier.js";
 import { landscape } from "./landscape.js";
 import { fieldKit } from "./field-kit.js";
@@ -85,7 +86,7 @@ function label(text, bg = "#102327", fg = "#9aeee0") {
 }
 const alienTex = texture("resin");
 const carapace = new T.MeshPhysicalMaterial({
-  color: 0x9caeab,
+  color: 0x697d83,
   map: alienTex,
   bumpMap: alienTex,
   bumpScale: 0.035,
@@ -95,13 +96,16 @@ const carapace = new T.MeshPhysicalMaterial({
   clearcoatRoughness: 0.25,
 });
 const crown = new T.MeshPhysicalMaterial({
-  color: 0x33474c,
-  roughness: 0.21,
-  metalness: 0.4,
-  clearcoat: 0.8,
+  color: 0x101a22,
+  roughness: 0.245,
+  metalness: 0.45,
+  clearcoat: 0.93,
+  clearcoatRoughness: 0.16,
+  iridescence: 0.21,
+  iridescenceThicknessRange: [150, 370],
 });
 const tendon = new T.MeshStandardMaterial({
-  color: 0x708384,
+  color: 0x83939d,
   map: alienTex,
   bumpMap: alienTex,
   bumpScale: 0.019,
@@ -157,97 +161,115 @@ function buildChorus(kind) {
   head.position.set(0, 0.82, 0.235);
   body.add(head);
   const boss = kind === "cantor";
-  const glow = boss ? red : kind === "runner" ? cyan : amber;
-  // A split facial shield and paired rows of resonating fins frame the throat.
-  lump(head, 0, 0.06, 0.09, 0.244, 0.236, 0.29, black);
-  lump(head, 0, -0.06, 0.34, 0.138, 0.165, 0.098, tendon);
-  for (const s of [-1, 1]) {
-    const cheek = lump(
-      head,
-      s * 0.134,
-      0.095,
-      0.167,
-      0.172,
-      0.204,
-      0.329,
-      crown,
-      -0.24,
-    );
-    cheek.rotation.z = s * 0.36;
-    curve(
-      head,
-      [
-        V(s * 0.03, 0.24, 0.347),
-        V(s * 0.066, 0.12, 0.437),
-        V(s * 0.117, 0.025, 0.46),
-      ],
-      0.016,
-      glow,
-    );
-    curve(
-      head,
-      [
-        V(s * 0.198, 0.056, 0.293),
-        V(s * 0.189, -0.079, 0.436),
-        V(s * 0.122, -0.18, 0.479),
-      ],
-      0.047,
-      carapace,
-    );
-    link(
-      head,
-      V(s * 0.122, -0.18, 0.479),
-      V(s * 0.061, -0.227, 0.554),
-      0.038,
-      bone,
+  const glow = red;
+  if (!boss)
+    resonator(head, kind, {
+      lump,
+      curve,
+      link,
       cone,
-    );
-    for (let k = 0; k < 5; k++) {
-      const base = V(s * 0.209, 0.105 - k * 0.052, 0.18 - k * 0.043);
-      const width = (boss ? 1.05 : 0.44) - k * 0.043;
-      const tip = V(
-        s * width,
-        (boss ? 0.73 : 0.36) - k * 0.148,
-        -0.32 - 0.06 * k,
+      V,
+      crown,
+      carapace,
+      tendon,
+      black,
+      bone,
+      shell,
+    });
+  else {
+    // A split facial shield and paired rows of resonating fins frame the throat.
+    lump(head, 0, 0.06, 0.09, 0.244, 0.236, 0.29, black);
+    lump(head, 0, -0.06, 0.34, 0.138, 0.165, 0.098, tendon);
+    for (const s of [-1, 1]) {
+      const cheek = lump(
+        head,
+        s * 0.134,
+        0.095,
+        0.167,
+        0.172,
+        0.204,
+        0.329,
+        crown,
+        -0.24,
       );
-      link(head, base, tip, boss ? 0.114 : 0.061, carapace, cone);
-      const mid = base.clone().lerp(tip, 0.63);
+      cheek.rotation.z = s * 0.36;
       curve(
         head,
-        [base, mid.clone().add(V(0, 0.036, 0.075)), tip],
-        boss ? 0.018 : 0.009,
-        glow,
-      );
-    }
-    for (let k = 0; k < 4; k++) {
-      const y = 0.61 - 0.091 * k;
-      curve(
-        body,
         [
-          V(s * 0.047, y - 0.084, 0.367 - k * 0.02),
-          V(s * 0.177, y - 0.05, 0.34 - k * 0.019),
-          V(s * 0.257, y, 0.29 - k * 0.024),
+          V(s * 0.03, 0.24, 0.347),
+          V(s * 0.066, 0.12, 0.437),
+          V(s * 0.117, 0.025, 0.46),
         ],
-        boss ? 0.024 : 0.012,
+        0.016,
         glow,
       );
-    }
-    if (boss) {
-      const bar = V(s * 0.84, 0.74, 0.016);
-      sinew(body, V(s * 0.25, 0.52, 0), bar, 0.18, 0.14, carapace);
-      for (let k = 0; k < 4; k++) {
-        const h = 0.64 - k * 0.13;
-        link(
-          body,
-          V(s * 0.59, h, 0),
-          V(s * (1.15 - 0.092 * k), h + 0.35, -0.45),
-          0.095,
-          tendon,
-          cone,
+      curve(
+        head,
+        [
+          V(s * 0.198, 0.056, 0.293),
+          V(s * 0.189, -0.079, 0.436),
+          V(s * 0.122, -0.18, 0.479),
+        ],
+        0.047,
+        carapace,
+      );
+      link(
+        head,
+        V(s * 0.122, -0.18, 0.479),
+        V(s * 0.061, -0.227, 0.554),
+        0.038,
+        bone,
+        cone,
+      );
+      for (let k = 0; k < 5; k++) {
+        const base = V(s * 0.209, 0.105 - k * 0.052, 0.18 - k * 0.043);
+        const width = (boss ? 1.05 : 0.44) - k * 0.043;
+        const tip = V(
+          s * width,
+          (boss ? 0.73 : 0.36) - k * 0.148,
+          -0.32 - 0.06 * k,
+        );
+        link(head, base, tip, boss ? 0.114 : 0.061, carapace, cone);
+        const mid = base.clone().lerp(tip, 0.63);
+        curve(
+          head,
+          [base, mid.clone().add(V(0, 0.036, 0.075)), tip],
+          boss ? 0.018 : 0.009,
+          glow,
         );
       }
+      for (let k = 0; k < 4; k++) {
+        const y = 0.61 - 0.091 * k;
+        curve(
+          body,
+          [
+            V(s * 0.047, y - 0.084, 0.367 - k * 0.02),
+            V(s * 0.177, y - 0.05, 0.34 - k * 0.019),
+            V(s * 0.257, y, 0.29 - k * 0.024),
+          ],
+          boss ? 0.024 : 0.012,
+          glow,
+        );
+      }
+      if (boss) {
+        const bar = V(s * 0.84, 0.74, 0.016);
+        sinew(body, V(s * 0.25, 0.52, 0), bar, 0.18, 0.14, carapace);
+        for (let k = 0; k < 4; k++) {
+          const h = 0.64 - k * 0.13;
+          link(
+            body,
+            V(s * 0.59, h, 0),
+            V(s * (1.15 - 0.092 * k), h + 0.35, -0.45),
+            0.095,
+            tendon,
+            cone,
+          );
+        }
+      }
     }
-    // Shoulder blades and six contoured external ribs wrap the chest.
+  }
+  for (const s of [-1, 1]) {
+    // Shoulder blades and seven contoured external ribs wrap the chest.
     for (let k = 0; k < 7; k++) {
       let y = 0.68 - k * 0.103,
         w = 0.36 - k * 0.024,
@@ -276,8 +298,23 @@ function buildChorus(kind) {
     );
     for (let k = 0; k < 3; k++) {
       const from = V(s * 0.166, 0.63 - 0.15 * k, -0.108);
-      const to = V(s * 0.48, 0.81 - 0.13 * k, -0.58);
-      link(body, from, to, 0.09, carapace, cone);
+      const to = V(s * (0.425 + 0.107 * k), 1.12 - 0.162 * k, -0.61 - 0.15 * k);
+      const mid = V(s * (0.29 + k * 0.07), 0.88 - 0.16 * k, -0.377);
+      curve(body, [from, mid, to], 0.073 - k * 0.01, carapace);
+      link(
+        body,
+        to,
+        to.clone().add(V(s * 0.067, 0.091, -0.27)),
+        0.083 - k * 0.012,
+        shell,
+        cone,
+      );
+      curve(
+        body,
+        [from, mid.clone().add(V(s * 0.047, 0, 0.046)), to],
+        0.016,
+        tendon,
+      );
     }
   }
   head.name = "head";
