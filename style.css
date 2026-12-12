@@ -1,0 +1,80 @@
+@font-face {
+  font-family: Barlow;
+  src: url(FONTDATA);
+}
+:root {
+  --amber: #f6ac55;
+  --dim: #9caaa9;
+  --line: rgba(186, 208, 204, 0.23);
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #080e10;
+  color: #eef1e9;
+  font:
+    15px/1.5 Arial,
+    sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #ffe19e;
+  outline-offset: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+#home {
+  isolation: isolate;
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 5vw;
+}
+.backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      0deg,
+      #080e10 1%,
+      rgba(6, 13, 15, 0.75) 18%,
+      transparent 50%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(3, 10, 13, 0.78),
+      rgba(3, 10, 13, 0.24) 48%,
+      transparent 78%
+    ),
+    var(--station);
+  background-size: cover;
+  background-position: center;
+}
+.backdrop:after,
+#overlay.scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    #121b2115 4px
+  );
+}
