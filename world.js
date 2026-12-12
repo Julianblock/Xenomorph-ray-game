@@ -1,3 +1,5 @@
+import { haze } from "./atmosphere.js";
+import { contact } from "./frontier-materials.js";
 import { resonator } from "./resonator.js";
 import { frontier } from "./frontier.js";
 import { landscape } from "./landscape.js";
@@ -723,6 +725,9 @@ export function buildWorld(scene, m, index, terrainId) {
   }
   const box = (...args) => put(cube, ...args),
     rod = (...args) => put(tube, ...args);
+  const occlusion = contact(),
+    plane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  occlusion.opacity = 0.73;
   const sites = {},
     lamps = [],
     letters = "SABX",
@@ -867,6 +872,16 @@ export function buildWorld(scene, m, index, terrainId) {
         if (m.map[j + dj]?.[i + di] !== "#") continue;
         const xx = x + di * 2.38,
           zz = z + dj * 2.38;
+        put(
+          plane,
+          occlusion,
+          xx,
+          0.014,
+          zz,
+          di ? 2.44 : 7.5,
+          1,
+          di ? 7.5 : 2.44,
+        );
         if (region) {
           region.edge(xx, zz, di, dj, k, border(i + di, j + dj));
           continue;
@@ -919,6 +934,13 @@ export function buildWorld(scene, m, index, terrainId) {
       if (letters.includes(ch)) {
         sites[ch] = V(x, 0, z);
         if (ch !== "S") {
+          put(plane, occlusion, x, 0.022, z, 3.91, 1, 2.86);
+          lamps.push({
+            x,
+            y: 2.22,
+            z,
+            color: ch === "X" ? 0xffb65a : 0x96edff,
+          });
           box(black, x, 0.08, z, 1.92, 0.15, 1.3);
           box(dark, x, 0.68, z, 0.97, 1.25, 0.71);
           box(steel, x, 1.38, z, 1.2, 0.22, 0.83);
@@ -1027,6 +1049,7 @@ export function buildWorld(scene, m, index, terrainId) {
       }
     }
   }
+  haze(scene, lamps);
   for (const { geo, mat, ms } of batch.values()) {
     const mesh = new T.InstancedMesh(geo, mat, ms.length);
     ms.forEach((v, n) => mesh.setMatrixAt(n, v));
