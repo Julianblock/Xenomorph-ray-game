@@ -155,3 +155,95 @@ function cards() {
         "/2 links restored"
       : "Keyboard + mouse  /  Single player";
 }
+function showTab(t) {
+  tab = t;
+  document
+    .querySelectorAll("nav button")
+    .forEach((b) => b.classList.toggle("selected", b.dataset.tab === t));
+  $("campaign").hidden = t !== "campaign";
+  $("panel").hidden = t === "campaign";
+  if (t === "campaign") {
+    cards();
+    return;
+  }
+  if (t === "locker") {
+    $("panel").innerHTML =
+      '<div class="kicker">PERSONAL EFFECTS / R-07</div><h3>Ray’s locker</h3><div class="locker">' +
+      [
+        [
+          "winter",
+          "Cold-weather kit",
+          "One good coat and something sweet for the walk back.",
+        ],
+        [
+          "plaque",
+          "Chain of command",
+          "The official duty roster lists Ray as salvage lead. His desk has its own wording.",
+        ],
+        [
+          "party",
+          "Shore leave",
+          "A different hat for every kind of trouble. This one stays planetside.",
+        ],
+      ]
+        .map(
+          ([id, name, copy]) =>
+            '<article><img src="' +
+            window.ART[id] +
+            '" alt="' +
+            name +
+            '"><h4>' +
+            name +
+            "</h4><p>" +
+            copy +
+            "</p></article>",
+        )
+        .join("") +
+      "</div>";
+    return;
+  }
+  if (t === "arsenal") {
+    $("panel").innerHTML =
+      '<div class="kicker">SALVAGE DIVISION / ISSUE KIT</div><h3>Field arsenal</h3><div class="inventory">' +
+      guns
+        .map(
+          (g, i) =>
+            "<article><small>0" +
+            (i + 1) +
+            " / " +
+            g.type +
+            "</small><h4>" +
+            g.name +
+            "</h4><p>" +
+            g.desc +
+            "</p><br><small>" +
+            g.mag +
+            " ROUND CAPACITY</small></article>",
+        )
+        .join("") +
+      "</div><p>All three weapons deploy with Ray. Switch with 1–3 or the mouse wheel.</p>";
+    return;
+  }
+  $("panel").innerHTML =
+    '<div class="kicker">FLIGHT RECORDER / CONFIGURATION</div><h3>Options</h3><label>Difficulty<select id="difficulty"><option value="story">Story</option><option value="standard">Standard</option><option value="nightmare">Nightmare</option></select></label><label>Render quality<select id="quality"><option value="high">High</option><option value="balanced">Balanced</option></select></label><label>Master volume<input type="range" id="volume" min="0" max="1" step=".05"></label><label>Look sensitivity<input type="range" id="sensitivity" min=".35" max="2.5" step=".05"></label><label>Lightning flashes<input type="checkbox" id="flashes"></label><p>WASD move · Mouse look · Left click fire · Right click aim · Q echo lure · M tracker · Shift sprint · R reload · E use · F torch · Esc pause. Arrow keys turn and move, Space fires, and Page Up / Down aim vertically.</p>';
+  for (const key of Object.keys(opts)) {
+    const e = $(key);
+    if (!e) continue;
+    if (key === "flashes") e.checked = opts[key];
+    else e.value = opts[key];
+    e.oninput = () => {
+      opts[key] =
+        key === "flashes"
+          ? e.checked
+          : ["volume", "sensitivity"].includes(key)
+            ? Number(e.value)
+            : e.value;
+      volumeSet(opts.volume);
+      put(OPT, opts);
+    };
+  }
+}
+document.querySelector(".operator").onclick = () => showTab("locker");
+document
+  .querySelectorAll("nav button")
+  .forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
