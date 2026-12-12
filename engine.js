@@ -917,3 +917,64 @@ function load() {
   reload = guns[slot].reload;
   fx(160, 390, 0.12, "triangle");
 }
+function updateObjective() {
+  $("obj").innerHTML =
+    "0" +
+    (data.level + 1) +
+    " / " +
+    mission.name.toUpperCase() +
+    "<b>" +
+    (stage < 2 ? mission.tasks[stage][1] : mission.exit) +
+    "</b>";
+  radarTimer = 0;
+}
+function say(s, duration = 6) {
+  $("comms").textContent = s;
+  radio = duration;
+}
+function interact() {
+  if (cam.position.distanceTo(target()) > 3.9 || !sight(cam.position, target()))
+    return;
+  if (data.level === 1 && stage === 1) {
+    api.decode(completeLink);
+    return;
+  }
+  if (stage < 2) {
+    completeLink();
+    return;
+  }
+  if (data.level === 2) {
+    if (guardReady) {
+      api.choice();
+      return;
+    }
+    if (defense < 0) {
+      hp = Math.max(65, hp);
+      stock[1] += 72;
+      stock[2] += 12;
+      defense = siege[0].at;
+      launchWave();
+      api.save(record());
+      say(
+        "MAST CONTROL  //  Suit patched. Hold the deck. Move out of the red pulse rings.",
+        6,
+      );
+      fx(220, 740, 0.5);
+      updateObjective();
+    }
+  } else api.next(data.level + 1);
+}
+function completeLink() {
+  const t = stage++;
+  hp = Math.min(100, hp + 24);
+  stock[1] += 36;
+  stock[2] += 6;
+  fx(510, 980, 0.28, "sine");
+  say("RECORDER  //  " + mission.tasks[t][2], 9);
+  api.voice(data.level + "t" + t);
+  breach(stage);
+  clang(0);
+  updateObjective();
+  api.save(record());
+}
+
