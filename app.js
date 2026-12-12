@@ -340,3 +340,78 @@ function resume() {
   startSound();
   play();
 }
+function decoder(solved) {
+  halt();
+  mode = "decode";
+  let entry = [],
+    sequence = 0;
+  const signal = [0, 0, 0, 1, 1];
+  dialog(
+    "CONDENSER / ACOUSTIC COUPLER",
+    "Answer the pipes",
+    "The crew used a five-beat handshake. Listen to the pipe, then tap the same rhythm back.",
+    [],
+  );
+  const box = overlay.querySelector(".dialog"),
+    buttons = box.querySelector(".buttons"),
+    meter = document.createElement("div");
+  meter.className = "decoder";
+  meter.setAttribute("aria-live", "polite");
+  box.insertBefore(meter, buttons);
+  const ready = () => {
+    meter.textContent =
+      "RETURN  /  " +
+      entry.map((k) => (k ? "━" : "•")).join("  ") +
+      "  " +
+      "_ ".repeat(5 - entry.length);
+  };
+  function listen() {
+    let token = ++sequence;
+    entry = [];
+    let i = 0;
+    function beat() {
+      if (mode !== "decode" || token !== sequence) return;
+      if (i === 5) {
+        ready();
+        return;
+      }
+      let long = signal[i++];
+      fx(
+        long ? 310 : 610,
+        long ? 210 : 420,
+        long ? 0.36 : 0.12,
+        "triangle",
+        0.42,
+      );
+      meter.textContent =
+        "INCOMING  /  " +
+        signal
+          .slice(0, i)
+          .map((k) => (k ? "━" : "•"))
+          .join("  ");
+      setTimeout(beat, long ? 740 : 430);
+    }
+    beat();
+  }
+  function tap(k) {
+    sequence++;
+    entry.push(k);
+    fx(k ? 310 : 610, k ? 210 : 420, k ? 0.36 : 0.12, "triangle", 0.4);
+    ready();
+    if (entry.length < 5) return;
+    if (entry.join("") === signal.join("")) {
+      resume();
+      solved();
+    } else {
+      entry = [];
+      meter.textContent = "NO REPLY  /  Replay the signal and try again.";
+    }
+  }
+  buttons.append(
+    btn("Short •", () => tap(0), true),
+    btn("Long ━", () => tap(1), true),
+    btn("Replay signal", listen),
+    btn("Disconnect", resume),
+  );
+  listen();
+}
