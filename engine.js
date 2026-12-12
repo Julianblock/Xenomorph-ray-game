@@ -299,6 +299,7 @@ function releaseWorld() {
   if (!scene) return;
   rayModel.root.removeFromParent();
   disposeObjects(rayModel.root);
+  if (scene.environment !== env) scene.environment?.dispose();
   disposeObjects(scene);
   for (const m of models) if (m) disposeObjects(m);
   models = [];
@@ -340,7 +341,7 @@ export function prepare(save, opts, callbacks) {
   scene.traverse((o) => {
     if (o.isMesh) o.layers.enable(1);
   });
-  if (!world.indoors && !world.ash) {
+  if (!world.region && !world.indoors && !world.ash) {
     scene.background = env;
     scene.backgroundIntensity = world.ice ? 1.92 : 0.72;
     scene.backgroundRotation.y = 0.65;
@@ -368,7 +369,7 @@ export function prepare(save, opts, callbacks) {
   pitch = 0;
   verticalSpeed = lift = landing = 0;
   weaponScene = new T.Scene();
-  weaponScene.environment = env;
+  weaponScene.environment = scene.environment;
   weaponScene.environmentIntensity = 1.2;
   weaponScene.add(new T.HemisphereLight(0xbfd8df, 0x473d32, 1.15));
   let keylight = new T.DirectionalLight(0xffd6a2, 1.4);
@@ -443,7 +444,10 @@ export function prepare(save, opts, callbacks) {
     scene.add(mesh);
     kits.push({ id: j, mesh });
   }
-  let count = world.indoors ? 100 : world.ice ? 2880 : world.ash ? 1140 : 1050,
+  let count =
+      { polar: 7100, comet: 620, orbit: 0, ship: 0, ruins: 450 }[
+        world.terrainId
+      ] ?? (world.indoors ? 100 : world.ice ? 2880 : world.ash ? 1140 : 1050),
     arr = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) {
     let b = i * 6;
@@ -453,16 +457,35 @@ export function prepare(save, opts, callbacks) {
   }
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(arr, 3));
-  weather = new T.LineSegments(
-    geo,
-    new T.LineBasicMaterial({
-      color: world.ice ? 0xedfaff : world.ash ? 0xff8a3e : 0xb3dbe2,
-      transparent: true,
-      opacity: world.ice || world.ash ? 0.85 : 0.3,
-      depthWrite: false,
-    }),
-  );
+  if (world.terrainId === "polar" || world.terrainId === "comet") {
+    for (let j = 3; j < arr.length; j += 6) {
+      arr[j] = Math.random() * 42 - 21;
+      arr[j + 1] = Math.random() * 14;
+      arr[j + 2] = Math.random() * 42 - 21;
+    }
+    weather = new T.Points(
+      geo,
+      new T.PointsMaterial({
+        color: 0xe5f7ff,
+        size: world.terrainId === "polar" ? 0.057 : 0.033,
+        transparent: true,
+        opacity: 0.76,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+    );
+  } else
+    weather = new T.LineSegments(
+      geo,
+      new T.LineBasicMaterial({
+        color: world.ice ? 0xedfaff : world.ash ? 0xff8a3e : 0xb3dbe2,
+        transparent: true,
+        opacity: world.ice || world.ash ? 0.85 : 0.3,
+        depthWrite: false,
+      }),
+    );
   weather.frustumCulled = false;
+  weather.visible = count > 0;
   scene.add(weather);
   cool =
     reload =
@@ -1291,8 +1314,14 @@ function loop(now) {
     cam.updateProjectionMatrix();
   }
   if (lift > 0 || verticalSpeed > 0) {
-    lift = Math.max(0, lift + verticalSpeed * dt - 9.6 * dt * dt);
-    verticalSpeed -= 19.2 * dt;
+    const gravity =
+      world.terrainId === "comet"
+        ? 9.8
+        : world.terrainId === "orbit"
+          ? 13.8
+          : 19.2;
+    lift = Math.max(0, lift + verticalSpeed * dt - gravity * 0.5 * dt * dt);
+    verticalSpeed -= gravity * dt;
     if (!lift) {
       verticalSpeed = 0;
       landing = 0.095;
@@ -1362,18 +1391,22 @@ function loop(now) {
       effects.splice(i, 1);
     }
   }
-  storm = world.indoors
-    ? 0.16
-    : 0.45 +
-      0.32 * Math.sin(clock * 0.07 + data.level) +
-      0.17 * Math.sin(clock * 0.18);
+  const vacuum = world.terrainId === "comet" || world.terrainId === "orbit";
+  world.region?.update(clock);
+  storm = vacuum
+    ? 0
+    : world.indoors
+      ? 0.16
+      : 0.45 +
+        0.32 * Math.sin(clock * 0.07 + data.level) +
+        0.17 * Math.sin(clock * 0.18);
   world.moon.intensity =
-    (world.indoors ? 0.48 : 1.2) -
+    (world.region?.power ?? (world.indoors ? 0.48 : 1.2)) -
     storm * 0.65 +
     lightning * (settings.flashes ? 4 : 0.28);
   scene.fog.density = world.baseFog + storm * 0.012;
   lightning = Math.max(0, lightning - dt * 3.5);
-  if (!world.indoors && (nextStorm -= dt) < 0) {
+  if (!world.indoors && !vacuum && (nextStorm -= dt) < 0) {
     lightning = 0.9;
     thunder = 1.1;
     nextStorm = 9 + Math.random() * 19;
@@ -1383,21 +1416,32 @@ function loop(now) {
   let a = weather.geometry.attributes.position.array;
   weather.position.set(cam.position.x, 0, cam.position.z);
   const gust = world.indoors ? 0 : 1.4 + storm * 5;
-  for (let i = 0; i < a.length; i += 6) {
-    const flake = world.ice || world.ash;
-    a[i] += (flake ? gust * 0.52 + Math.sin(clock + i) : gust) * dt;
-    if (a[i] > 21) a[i] -= 42;
-    a[i + 1] -=
-      (flake ? 1.7 + storm * 2 + Math.cos(i + clock) : 8 + storm * 9) * dt;
-    if (a[i + 1] < 0) {
-      a[i + 1] = world.indoors ? 4.6 : 14;
-      a[i] = (Math.random() - 0.5) * 42;
-      a[i + 2] = (Math.random() - 0.5) * 42;
+  if (weather.isPoints) {
+    const snow = world.terrainId === "polar";
+    for (let j = 0; j < a.length; j += 3) {
+      a[j] += (snow ? gust * 1.15 : 0.21) * dt;
+      a[j + 1] += (snow ? -2.72 - 0.58 * Math.cos(clock + j) : 0.23) * dt;
+      a[j + 2] += Math.sin(clock + j) * dt * 0.51;
+      if (a[j] > 21) a[j] -= 42;
+      if (a[j + 1] < 0) a[j + 1] = 13;
+      if (a[j + 1] > 14) a[j + 1] = snow ? 13 : 0;
     }
-    a[i + 3] = a[i] + gust * (flake ? 0.009 : 0.039);
-    a[i + 4] = a[i + 1] - (flake ? 0.048 : 0.4 + storm * 0.34);
-    a[i + 5] = a[i + 2] + 0.02;
-  }
+  } else
+    for (let i = 0; i < a.length; i += 6) {
+      const flake = world.ice || world.ash;
+      a[i] += (flake ? gust * 0.52 + Math.sin(clock + i) : gust) * dt;
+      if (a[i] > 21) a[i] -= 42;
+      a[i + 1] -=
+        (flake ? 1.7 + storm * 2 + Math.cos(i + clock) : 8 + storm * 9) * dt;
+      if (a[i + 1] < 0) {
+        a[i + 1] = world.indoors ? 4.6 : 14;
+        a[i] = (Math.random() - 0.5) * 42;
+        a[i + 2] = (Math.random() - 0.5) * 42;
+      }
+      a[i + 3] = a[i] + gust * (flake ? 0.009 : 0.039);
+      a[i + 4] = a[i + 1] - (flake ? 0.048 : 0.4 + storm * 0.34);
+      a[i + 5] = a[i + 2] + 0.02;
+    }
   weather.geometry.attributes.position.needsUpdate = true;
   decoyReady = Math.max(0, decoyReady - dt);
   decoyTimer = Math.max(0, decoyTimer - dt);
@@ -1478,9 +1522,13 @@ function loop(now) {
         : mission.weather
       ).toUpperCase() +
       "<b>" +
-      (world.indoors
-        ? "DRIP LINE  /  4 °C"
-        : Math.round(12 + storm * 44) + " KM/H  /  WIND") +
+      ({
+        comet: "LOW GRAVITY",
+        orbit: "VACUUM",
+        ship: "CABIN  /  16 °C",
+        polar: "BLIZZARD  /  −38 °C",
+        tunnels: "DRIP LINE  /  4 °C",
+      }[world.terrainId] ?? Math.round(12 + storm * 44) + " KM/H  /  WIND") +
       "</b>";
     $("status").innerHTML =
       "SUIT INTEGRITY<b>" +
