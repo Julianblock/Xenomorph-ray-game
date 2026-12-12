@@ -1,8 +1,10 @@
+import { vapor } from "./vapor.js";
 import * as T from "three";
 
 // Fixed-size buffers let successive impacts overlap without new draw calls.
 export function impacts(scene) {
   const count = 400;
+  const fumes = vapor(scene);
   const chips = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
     new T.MeshBasicMaterial({ vertexColors: false }),
@@ -38,6 +40,11 @@ export function impacts(scene) {
   function burst(point, dir, lethal, armor = false) {
     const total = armor ? 7 : lethal ? 58 : 18;
     flare.position.copy(point).addScaledVector(dir, -0.38);
+    fumes.emit(
+      flare.position,
+      dir,
+      armor ? "spark" : lethal ? "rupture" : "spray",
+    );
     flare.color.setHex(armor ? 0xffab5c : 0xb8ff57);
     flare.intensity = lethal ? 8 : 3.5;
     for (let n = 0; n < total; n++) {
@@ -60,6 +67,7 @@ export function impacts(scene) {
     }
   }
   function update(dt) {
+    fumes.update(dt);
     let active = 0;
     flare.intensity *= Math.exp(-dt * 25);
     for (const a of data) {
