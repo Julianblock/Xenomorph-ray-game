@@ -1086,3 +1086,65 @@ function fire() {
     setTimeout(() => ($("aim").className = ""), 120);
   }
 }
+function radar() {
+  const c = $("radar"),
+    g = c.getContext("2d");
+  g.clearRect(0, 0, 120, 120);
+  g.save();
+  g.translate(60, 60);
+  g.strokeStyle = "#69b6a859";
+  g.save();
+  g.rotate(clock * 1.8);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.arc(0, 0, 56, -0.42, 0);
+  g.closePath();
+  g.fillStyle = "#64d7a91c";
+  g.fill();
+  g.restore();
+  for (const r of [18, 37, 56]) {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 7);
+    g.stroke();
+  }
+  g.rotate(yaw);
+  const scale = c.classList.contains("expanded") ? 1.35 : 2.65,
+    pt = (p) => [
+      (p.x - cam.position.x) * scale,
+      (p.z - cam.position.z) * scale,
+    ];
+  g.fillStyle = "#738a854b";
+  const [cx, cz] = cell(cam.position);
+  for (let j = cz - 9; j <= cz + 9; j++)
+    for (let i = cx - 9; i <= cx + 9; i++)
+      if (!open(i, j))
+        g.fillRect(
+          (i * CELL - cam.position.x - 2.5) * scale,
+          (j * CELL - cam.position.z - 2.5) * scale,
+          CELL * scale,
+          CELL * scale,
+        );
+  g.beginPath();
+  g.moveTo(0, 0);
+  for (const p of route) g.lineTo(...pt(p));
+  g.lineTo(...pt(target()));
+  g.strokeStyle = "#f8b364";
+  g.setLineDash([3, 3]);
+  g.stroke();
+  g.setLineDash([]);
+  for (const a of foes.filter((a) => a.hp > 0 && a.delay <= 0)) {
+    const [x, y] = pt(a.root.position);
+    g.fillStyle = "#ff8563";
+    g.beginPath();
+    g.arc(x, y, a === boss ? 5 : 2.5, 0, 7);
+    g.fill();
+  }
+  g.restore();
+  g.fillStyle = "#defff4";
+  g.beginPath();
+  g.moveTo(60, 54);
+  g.lineTo(64, 65);
+  g.lineTo(56, 65);
+  g.closePath();
+  g.fill();
+}
