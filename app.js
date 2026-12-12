@@ -1,3 +1,5 @@
+import { freePlay } from "./free-play.js";
+import { sectors, terrains } from "./expeditions.js";
 import { shortcutList } from "./controls.js";
 import { guns, missions, endings } from "./campaign.js";
 import { prepare, scout, play, halt, record, fresh } from "./engine.js";
@@ -5,7 +7,8 @@ import { startSound, volumeSet, quiet, fx } from "./sound.js";
 const $ = (id) => document.getElementById(id),
   SAVE = "blackrain.campaign.1",
   OPT = "blackrain.options.1",
-  ARCH = "blackrain.archive.1";
+  ARCH = "blackrain.archive.1",
+  FREE = "blackrain.sorties.1";
 function get(k, d) {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? d;
@@ -34,6 +37,8 @@ let save = get(SAVE, null),
     ...get(OPT, {}),
   };
 if (save && (!missions[save.level] || !Array.isArray(save.mags))) save = null;
+let campaignSave = save,
+  sorties = get(FREE, {});
 let overlay = $("overlay"),
   narrator = null,
   timer = null,
@@ -46,7 +51,13 @@ for (const [name, img] of Object.entries(window.ART))
 document.querySelector(".ray").src = window.ART.ray;
 function commit(s) {
   save = s ? { ...s, savedAt: Date.now() } : null;
-  put(SAVE, save);
+  if (save?.terrain) {
+    sorties[save.level + "-" + save.terrain] = save;
+    put(FREE, sorties);
+  } else {
+    campaignSave = save;
+    put(SAVE, save);
+  }
 }
 function voice(id) {
   stopVoice();
@@ -85,6 +96,7 @@ function dialog(k, title, copy, buttons) {
   overlay.querySelector(".buttons").append(...buttons);
 }
 function home() {
+  save = campaignSave;
   cancelFilm();
   if (live) halt();
   live = false;
@@ -134,6 +146,10 @@ function cards() {
                 ),
               ]
             : []),
+          btn("Free play", () => {
+            home();
+            showTab("free", i);
+          }),
           btn("Back", home, true),
         ],
       );
@@ -156,7 +172,7 @@ function cards() {
         "/2 links restored"
       : "Keyboard + mouse  /  Single player";
 }
-function showTab(t) {
+function showTab(t, level = 0) {
   tab = t;
   document
     .querySelectorAll("nav button")
@@ -165,6 +181,10 @@ function showTab(t) {
   $("panel").hidden = t === "campaign";
   if (t === "campaign") {
     cards();
+    return;
+  }
+  if (t === "free") {
+    freePlay($("panel"), sorties, startSortie, level);
     return;
   }
   if (t === "locker") {
@@ -291,9 +311,43 @@ function intro(level, i = 0) {
     i === 1,
   );
 }
+function startSortie(level, terrain, checkpoint) {
+  volumeSet(opts.volume);
+  startSound();
+  $("home").hidden = true;
+  commit(checkpoint ?? { ...fresh(level), terrain });
+  briefing();
+}
+function completeSortie() {
+  const { level, terrain, killed } = record();
+  halt();
+  live = false;
+  mode = "done";
+  delete sorties[level + "-" + terrain];
+  put(FREE, sorties);
+  save = campaignSave;
+  dialog(
+    "FREE PLAY / " + terrains[terrain].name.toUpperCase(),
+    sectors[level].name + " cleared",
+    "Ray made it out. " +
+      killed.length +
+      " creatures down. Both links recovered.",
+    [
+      btn(
+        "Pick a level",
+        () => {
+          home();
+          showTab("free", level);
+        },
+        true,
+      ),
+      btn("Command deck", home),
+    ],
+  );
+}
 function briefing() {
   mode = "brief";
-  const m = missions[save.level];
+  const m = sectors[save.level];
   try {
     prepare(save, opts, callbacks);
     live = true;
@@ -303,7 +357,8 @@ function briefing() {
     return;
   }
   dialog(
-    "RAY  /  " + m.zone,
+    "RAY  /  " +
+      (save.terrain ? terrains[save.terrain].name.toUpperCase() : m.zone),
     m.name,
     "Follow the amber route on your tracker. " +
       (save.stage < 2 ? m.tasks[save.stage][1] : m.exit) +
@@ -449,6 +504,7 @@ const callbacks = {
     );
   },
   next(level) {
+    if (save.terrain) return completeSortie();
     halt();
     live = false;
     archive.unlocked = Math.max(archive.unlocked, level);
@@ -457,6 +513,7 @@ const callbacks = {
     intro(level);
   },
   choice() {
+    if (save?.terrain) return completeSortie();
     if (live) {
       halt();
       commit(record());
