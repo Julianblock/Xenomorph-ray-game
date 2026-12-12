@@ -255,3 +255,183 @@ function init() {
   });
   requestAnimationFrame(loop);
 }
+function releaseWorld() {
+  if (!scene) return;
+  disposeObjects(scene);
+  for (const m of models) if (m) disposeObjects(m);
+  models = [];
+  effects = [];
+  scene.clear();
+  weaponScene?.clear();
+}
+export function prepare(save, opts, callbacks) {
+  settings = opts;
+  api = callbacks;
+  init();
+  releaseWorld();
+  data = save;
+  decoy = null;
+  decoyTimer = decoyReady = decoyBeat = 0;
+  defense = data.defense ?? -1;
+  guardReady = !!data.guardReady;
+  mission = missions[data.level];
+  stage = data.stage;
+  hp = data.hp;
+  slot = data.slot;
+  mags = [...data.mags];
+  stock = [...data.stock];
+  killed = [...data.killed];
+  seenKits = [...(data.kits || [])];
+  scene = new T.Scene();
+  scene.environment = env;
+  scene.environmentIntensity = 0.84;
+  cam = new T.PerspectiveCamera(71, innerWidth / innerHeight, 0.035, 240);
+  cam.rotation.order = "YXZ";
+  scene.add(cam);
+  world = buildWorld(scene, mission, data.level);
+  scene.traverse((o) => {
+    if (o.isMesh) o.layers.enable(1);
+  });
+  if (!world.indoors) {
+    scene.background = env;
+    scene.backgroundIntensity = 0.72;
+    scene.backgroundRotation.y = 0.65;
+    scene.backgroundBlurriness = 0.012;
+  }
+  localLights = Array.from({ length: 3 }, () => {
+    let l = new T.PointLight(0xffaa66, 0, 10, 1.6);
+    scene.add(l);
+    return l;
+  });
+  ambientAge = 1;
+  renderer.shadowMap.enabled = opts.quality === "high";
+  cam.position.copy(world.sites.S);
+  cam.position.y = 1.72;
+  if (data.pos) cam.position.fromArray(data.pos);
+  for (const key of ["A", "B", "X"]) {
+    const pos = world.sites[key];
+    if (
+      Math.abs(cam.position.x - pos.x) < 0.86 &&
+      Math.abs(cam.position.z - pos.z) < 0.64
+    )
+      cam.position.x = pos.x + 1.12;
+  }
+  yaw = data.yaw ?? -Math.PI / 2;
+  pitch = 0;
+  weaponScene = new T.Scene();
+  weaponScene.environment = env;
+  weaponScene.environmentIntensity = 1.2;
+  weaponScene.add(new T.HemisphereLight(0xbfd8df, 0x473d32, 1.15));
+  let keylight = new T.DirectionalLight(0xffd6a2, 1.4);
+  keylight.position.set(-2, 3, -2);
+  weaponScene.add(keylight);
+  let rim = new T.DirectionalLight(0x83c8df, 1.15);
+  rim.position.set(3, 1, 2);
+  weaponScene.add(rim);
+  weaponCamera = new T.PerspectiveCamera(
+    65,
+    innerWidth / innerHeight,
+    0.025,
+    4,
+  );
+  weaponScene.add(weaponCamera);
+  hand = new T.Group();
+  weaponCamera.add(hand);
+  hand.position.set(0.31, -0.25, -0.52);
+  model = new T.Group();
+  hand.add(model);
+  equip(slot);
+  torch = new T.SpotLight(0xe7f3df, 25, 36, 0.55, 0.7, 1.25);
+  torch.layers.set(1);
+  cam.layers.enable(1);
+  torch.castShadow = true;
+  torch.shadow.mapSize.set(1024, 1024);
+  torch.shadow.bias = -0.0012;
+  torch.shadow.normalBias = 0.035;
+  cam.add(torch);
+  torch.position.set(0.08, -0.03, 0);
+  torch.target.position.set(0, -0.5, -14);
+  cam.add(torch.target);
+  torch.visible = data.torch ?? true;
+  flash = new T.PointLight(0xffb165, 0, 10, 1.3);
+  cam.add(flash);
+  flash.position.set(0.3, -0.15, -0.85);
+  foes = [];
+  wave = data.wave ?? 0;
+  boss = null;
+  clock = data.clock ?? 0;
+  restoreEncounters();
+  pulseWait = data.pulseWait ?? 1.7;
+  pulse = null;
+  if (data.pulse && boss?.hp > 0) {
+    pulse = newPulse(v().fromArray(data.pulse.p));
+    pulse.remaining = data.pulse.remaining;
+  }
+  warningTime = trackerBeat = 0;
+  $("pulseAlert").textContent = "";
+  $("bearing").style.opacity = "0";
+  $("boss").hidden = true;
+  kits = [];
+  for (let j = 0; j < 2; j++) {
+    if (seenKits.includes(j)) continue;
+    const loc = j ? world.sites.B : world.sites.A;
+    const mesh = new T.Mesh(
+      new T.BoxGeometry(0.75, 0.44, 0.5),
+      new T.MeshStandardMaterial({ color: 0x809677, roughness: 0.5 }),
+    );
+    mesh.position.copy(loc).add(v(1.4, 0.24, 0.65));
+    let mark = new T.Mesh(
+      new T.BoxGeometry(0.36, 0.08, 0.52),
+      new T.MeshBasicMaterial({ color: 0x96ffbf }),
+    );
+    mesh.add(mark);
+    scene.add(mesh);
+    kits.push({ id: j, mesh });
+  }
+  let count = world.indoors ? 100 : 1050,
+    arr = new Float32Array(count * 6);
+  for (let i = 0; i < count; i++) {
+    let b = i * 6;
+    arr[b] = (Math.random() - 0.5) * 43;
+    arr[b + 1] = Math.random() * 17;
+    arr[b + 2] = (Math.random() - 0.5) * 43;
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.BufferAttribute(arr, 3));
+  weather = new T.LineSegments(
+    geo,
+    new T.LineBasicMaterial({
+      color: 0xb3dbe2,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+    }),
+  );
+  weather.frustumCulled = false;
+  scene.add(weather);
+  cool =
+    reload =
+    kick =
+    hurt =
+    radio =
+    age =
+    persist =
+    radarTimer =
+    lightning =
+    thunder =
+    clock =
+      0;
+  clock = data.clock ?? 0;
+  nextStorm = data.nextStorm ?? 9;
+  decoyReady = data.decoyReady ?? 0;
+  if (data.lure?.remaining > 0)
+    placeEcho(v().fromArray(data.lure.p), data.lure.remaining);
+  $("comms").textContent = "";
+  $("hint").textContent = "";
+  $("aim").className = "";
+  $("damage").style.opacity = "0";
+  renderer.userDataSize();
+  updateObjective();
+  cam.rotation.set(pitch, yaw, 0, "YXZ");
+  renderer.render(scene, cam);
+}
