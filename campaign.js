@@ -36,3 +36,146 @@ export const guns = [
     color: 0xff7048,
   },
 ];
+export const missions = [
+  {
+    name: "The Spillway",
+    zone: "EXTERIOR / BERTH 04",
+    art: "station",
+    weather: "Squall",
+    intro: [
+      [
+        "Approach vector",
+        "Khepri went dark eleven years ago. Tonight, its time clock sent forty-three punches from a shift that never came home.",
+      ],
+      [
+        "One familiar voice",
+        "Then the radio said, “Ray, you still owe me a coffee.” Nobody else called him after a double. He turned the skiff toward the berth.",
+      ],
+    ],
+    map: [
+      "#############",
+      "#S..#......X#",
+      "#...#..##...#",
+      "#...A...#...#",
+      "#.......#...#",
+      "###.###...###",
+      "#.....#.....#",
+      "#..#....#B..#",
+      "#..#..#.....#",
+      "#############",
+    ],
+    tasks: [
+      [
+        "A",
+        "Restore berth power",
+        "The clock has a second feed. Someone wired it around the company recorder.",
+      ],
+      [
+        "B",
+        "Read the time clock",
+        "Forty-three punches. Forty-two different voices. The last punch is yours, Ray.",
+      ],
+    ],
+    enemies: [
+      [6, 2],
+      [9, 6],
+      [7, 8],
+    ],
+    exit: "Board the freight lift",
+  },
+  {
+    name: "Cold Storage",
+    zone: "INTERIOR / CONDENSER",
+    art: "hive",
+    weather: "Condensate",
+    intro: [
+      [
+        "Under the waterline",
+        "The freight lift drops below the tide. Behind the bulkhead, something repeats the lift bell one beat late.",
+      ],
+      [
+        "The quiet channel",
+        "“Listen between the punches,” says the voice. Ray kills the speaker. The tapping carries on inside the pipes.",
+      ],
+    ],
+    map: [
+      "##############",
+      "#S....#.....X#",
+      "#.###.#.###..#",
+      "#...#...#....#",
+      "###...#...##.#",
+      "#A..#.##.....#",
+      "#...#....##..#",
+      "#.#....#..B..#",
+      "#....#.......#",
+      "##############",
+    ],
+    tasks: [
+      [
+        "A",
+        "Isolate the sample loop",
+        "Under the voices: teeth on steel. The creatures learned the roll call. The tapping is different.",
+      ],
+      [
+        "B",
+        "Decode the pipe signal",
+        "Three short. Two long. Shift code for an occupied shelter. Six survivors in cryo under the mast.",
+      ],
+    ],
+    enemies: [
+      [3, 5],
+      [7, 6],
+      [9, 4],
+      [11, 7],
+    ],
+    exit: "Cycle the mast airlock",
+  },
+  {
+    name: "The Last Relay",
+    zone: "EXTERIOR / MAST DECK",
+    art: "tape",
+    weather: "Electrical storm",
+    intro: [
+      [
+        "A borrowed voice",
+        "At the mast, the radio calls him in his own voice. Ray pulls the earpiece. Six faint heartbeats still pulse on the shelter line.",
+      ],
+      [
+        "One burst left",
+        "The storm allows one transmission. The rescue tug needs coordinates. Every open speaker on the station is listening.",
+      ],
+    ],
+    map: [
+      "###############",
+      "#S....#.......#",
+      "#.###...##..A.#",
+      "#...#.###...#.#",
+      "#.#.....#.#...#",
+      "#.##.##...##..#",
+      "#.....#.B.....#",
+      "#.###....###..#",
+      "#.....##....X.#",
+      "###############",
+    ],
+    tasks: [
+      [
+        "A",
+        "Raise the rescue mast",
+        "Mast is live. The tug hears you. A second receiver just opened out beyond the moon.",
+      ],
+      [
+        "B",
+        "Unlock the shelter manifest",
+        "Six names. Six sleepers. The recorder can send an open distress call or a tight beam through the squall.",
+      ],
+    ],
+    enemies: [
+      [4, 4],
+      [8, 5],
+      [11, 3],
+      [10, 6],
+      [12, 7],
+    ],
+    exit: "Access the transmitter",
+  },
+];
