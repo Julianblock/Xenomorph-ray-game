@@ -91,3 +91,23 @@ function noise(from, to, duration, power, pan = 0, delay = 0, resonance = 1.4) {
     stereo.disconnect();
   };
 }
+export function pulseSound(slot) {
+  const tail = slot === 2 ? 0.68 : 0.29;
+  noise(4500, 280, tail, 0.65, 0, 0, 0.8);
+  noise(1800, 220, tail * 1.5, 0.14, -0.4, 0.066);
+  fx(
+    slot === 0 ? 970 : slot === 1 ? 185 : 138,
+    42,
+    tail * 0.62,
+    "triangle",
+    0.42,
+  );
+  fx(120, 29, tail, "sine", 0.36);
+}
+export function screech(pan, low = false) {
+  const pitch = low ? 620 : 1750;
+  noise(pitch * 0.5, pitch, 0.42, 0.55, pan, 0, 4);
+  noise(pitch * 1.3, pitch * 0.23, 0.84, 0.68, pan, 0.13, 3);
+  noise(3200, 460, 0.37, 0.32, pan, 0.23);
+  fx(low ? 115 : 231, 44, 0.69, "sawtooth", 0.095);
+}
