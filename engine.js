@@ -978,3 +978,20 @@ function completeLink() {
   api.save(record());
 }
 
+function particle(a, b, color, life = 0.065) {
+  const geo = new T.BufferGeometry().setFromPoints([a, b]),
+    mat = new T.LineBasicMaterial({ color, transparent: true, opacity: 0.95 });
+  let mesh = new T.Line(geo, mat);
+  scene.add(mesh);
+  effects.push({ mesh, life, max: life, geom: true });
+}
+function spark(where, color, size = 0.12) {
+  const mesh = new T.Mesh(
+    sphere,
+    new T.MeshBasicMaterial({ color, transparent: true }),
+  );
+  mesh.position.copy(where);
+  mesh.scale.setScalar(size);
+  scene.add(mesh);
+  effects.push({ mesh, life: 0.13, max: 0.13 });
+}
