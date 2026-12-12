@@ -1,3 +1,4 @@
+import { parka } from "./parka.js";
 import { dress } from "./rucksack.js";
 import { portrait } from "./portrait.js";
 import * as T from "three";
@@ -70,15 +71,10 @@ export function makeRay() {
   }
   const hips = joint(root, 0, 0.9, 0);
   const body = joint(hips, 0, 0, 0);
-  oval(body, coat, 0, 0.324, 0, 0.341, 0.425, 0.25);
-  box(body, coat, 0, 0.355, 0, 0.615, 0.544, 0.408);
-  oval(body, fold, 0, 0.548, 0.079, 0.32, 0.136, 0.234);
+  body.add(parka());
   oval(body, skin, 0, 0.69, -0.014, 0.132, 0.158, 0.13);
   box(body, boots, 0, 0.05, 0, 0.598, 0.098, 0.431);
   box(body, steel, 0, 0.06, -0.224, 0.128, 0.073, 0.023);
-  box(body, fold, 0, 0.369, -0.24, 0.038, 0.495, 0.025);
-  band(body, trim, 0.575, 0.302, 0.013, 0.72);
-  band(body, coat, 0.604, 0.293, 0.022, 0.689);
   const head = joint(body, 0, 0.889, -0.079);
   portrait(head);
   const legs = [],
@@ -88,7 +84,8 @@ export function makeRay() {
     oval(head, boots, side * 0.166, -0.019, 0.003, 0.021, 0.062, 0.048);
     box(head, pack, side * 0.182, -0.016, 0.002, 0.021, 0.082, 0.067);
     box(head, amber, side * 0.194, -0.02, 0.002, 0.008, 0.042, 0.012);
-    oval(body, coat, side * 0.207, 0.56, -0.074, 0.116, 0.124, 0.139);
+    box(body, trim, side * 0.224, 0.527, -0.237, 0.071, 0.075, 0.023);
+    box(body, amber, side * 0.224, 0.535, -0.25, 0.036, 0.01, 0.005);
     box(
       body,
       boots,
