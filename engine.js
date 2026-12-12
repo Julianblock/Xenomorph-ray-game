@@ -1,3 +1,4 @@
+import { flakeMap } from "./atmosphere.js";
 import { makeRay } from "./operator.js";
 import { followCamera } from "./camera.js";
 import { impacts } from "./impact.js";
@@ -466,8 +467,9 @@ export function prepare(save, opts, callbacks) {
     weather = new T.Points(
       geo,
       new T.PointsMaterial({
+        map: flakeMap(),
         color: 0xe5f7ff,
-        size: world.terrainId === "polar" ? 0.057 : 0.033,
+        size: world.terrainId === "polar" ? 0.08 : 0.045,
         transparent: true,
         opacity: 0.76,
         depthWrite: false,
@@ -1422,6 +1424,8 @@ function loop(now) {
       a[j] += (snow ? gust * 1.15 : 0.21) * dt;
       a[j + 1] += (snow ? -2.72 - 0.58 * Math.cos(clock + j) : 0.23) * dt;
       a[j + 2] += Math.sin(clock + j) * dt * 0.51;
+      if (a[j + 1] < 2.45 && Math.abs(a[j]) < 0.63 && Math.abs(a[j + 2]) < 0.63)
+        a[j + 1] = 12.7;
       if (a[j] > 21) a[j] -= 42;
       if (a[j + 1] < 0) a[j + 1] = 13;
       if (a[j + 1] > 14) a[j + 1] = snow ? 13 : 0;
