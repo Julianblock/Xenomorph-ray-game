@@ -55,6 +55,38 @@ export function makeRay() {
   }
   const box = (g, ...args) => add(g, cube, ...args);
   const oval = (g, ...args) => add(g, ball, ...args);
+  const grain = document.createElement("canvas");
+  grain.width = grain.height = 256;
+  const brush = grain.getContext("2d");
+  brush.fillStyle = "#afafaf";
+  brush.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 2) {
+    for (let x = 0; x < 256; x += 4) {
+      const shade = Math.floor(103 + Math.random() * 145);
+      brush.fillStyle = "rgb(" + shade + "," + shade + "," + shade + ")";
+      brush.fillRect(x + (y % 4), y, 2, 2);
+    }
+  }
+  const weave = new T.CanvasTexture(grain);
+  for (const material of [coat, fold, pants, cap, boots]) {
+    material.map = weave;
+    material.bumpMap = weave;
+    material.bumpScale = 0.012;
+  }
+  function band(parent, material, y, r, thickness, depth) {
+    const seam = add(
+      parent,
+      new T.TorusGeometry(r, thickness, 6, 32),
+      material,
+      0,
+      y,
+      0,
+      1,
+      depth,
+      1,
+    );
+    seam.rotation.x = Math.PI / 2;
+  }
   const hips = joint(root, 0, 0.9, 0);
   const body = joint(hips, 0, 0, 0);
   oval(body, coat, 0, 0.324, 0, 0.341, 0.425, 0.25);
@@ -64,6 +96,8 @@ export function makeRay() {
   box(body, boots, 0, 0.05, 0, 0.598, 0.098, 0.431);
   box(body, steel, 0, 0.06, -0.224, 0.128, 0.073, 0.023);
   box(body, fold, 0, 0.369, -0.24, 0.038, 0.495, 0.025);
+  band(body, fold, 0.614, 0.333, 0.016, 0.76);
+  band(body, coat, 0.646, 0.31, 0.026, 0.75);
   const head = joint(body, 0, 0.826, -0.027);
   oval(head, skin, 0, 0, 0, 0.154, 0.192, 0.16);
   oval(head, skin, 0, -0.029, -0.153, 0.032, 0.035, 0.044);
@@ -73,6 +107,9 @@ export function makeRay() {
   oval(head, cap, 0, 0.112, 0.007, 0.169, 0.125, 0.173);
   oval(head, rust, 0, 0.063, 0, 0.174, 0.05, 0.178);
   oval(head, cap, 0, 0.081, 0, 0.176, 0.055, 0.18);
+  for (let i = 0; i < 5; i++)
+    band(head, cap, 0.063 + i * 0.012, 0.172 - i * 0.001, 0.0055, 1.024);
+  band(head, rust, 0.05, 0.172, 0.005, 1.015);
   const legs = [],
     arms = [];
   for (const side of [-1, 1]) {
@@ -100,6 +137,16 @@ export function makeRay() {
       0.447,
       0.104,
     ).rotation.z = side * -0.14;
+    box(
+      body,
+      boots,
+      side * 0.227,
+      0.373,
+      0.177,
+      0.055,
+      0.49,
+      0.093,
+    ).rotation.z = -0.12 * side;
     box(body, pack, side * 0.206, 0.4, -0.235, 0.074, 0.097, 0.031);
     box(body, fold, side * 0.266, 0.072, 0.053, 0.119, 0.141, 0.184);
     const thigh = joint(hips, side * 0.151, -0.01, 0);
@@ -107,6 +154,8 @@ export function makeRay() {
     box(thigh, pack, side * 0.099, -0.227, 0.012, 0.094, 0.18, 0.177);
     const knee = joint(thigh, 0, -0.41, 0);
     oval(knee, pants, 0, -0.154, 0.011, 0.105, 0.236, 0.11);
+    band(knee, boots, -0.15, 0.105, 0.011, 1.04);
+    band(knee, pack, -0.284, 0.103, 0.014, 1.09);
     box(knee, boots, 0, -0.027, -0.097, 0.168, 0.177, 0.068);
     box(knee, boots, 0, -0.372, -0.046, 0.194, 0.178, 0.313);
     box(knee, pack, 0, -0.44, -0.05, 0.196, 0.038, 0.318);
