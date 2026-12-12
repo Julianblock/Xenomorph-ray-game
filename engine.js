@@ -365,8 +365,8 @@ export function prepare(save, opts, callbacks) {
     )
       cam.position.x = pos.x + 1.12;
   }
-  yaw = data.yaw ?? -Math.PI / 2;
-  pitch = 0;
+  yaw = data.yaw ?? (world.region ? -1.31 : -Math.PI / 2);
+  pitch = world.region && !data.pos ? 0.085 : 0;
   verticalSpeed = lift = landing = 0;
   weaponScene = new T.Scene();
   weaponScene.environment = scene.environment;
