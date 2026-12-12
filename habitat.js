@@ -3,8 +3,8 @@ import * as T from "three";
 export function habitat(scene, tools) {
   const { steel, dark, rust, amber, cyan } = tools;
   const station = new T.Group();
-  station.position.set(36, 9, -29);
-  station.rotation.set(0.17, 0.13, -0.33);
+  station.position.set(48, 11, -30);
+  station.rotation.set(0.17, -0.31, -0.46);
   scene.add(station);
   const arrays = new T.MeshStandardMaterial({
     color: 0x26344d,
@@ -66,6 +66,28 @@ export function habitat(scene, tools) {
   const hull = new T.Mesh(new T.CylinderGeometry(1.86, 1.44, 13.7, 24), steel);
   hull.rotation.x = Math.PI / 2;
   station.add(hull);
+  for (let j = 0; j < 4; j++) {
+    const collar = new T.Mesh(
+      new T.TorusGeometry(1.51 + j * 0.114, 0.133, 9, 38),
+      j === 3 ? cyan : dark,
+    );
+    collar.position.z = 4.02 + j * 0.91;
+    station.add(collar);
+  }
+  for (let j = 0; j < 10; j++) {
+    const a = (j * Math.PI) / 5;
+    block(
+      station,
+      steel,
+      1.6 * Math.cos(a),
+      1.6 * Math.sin(a),
+      3.57,
+      0.155,
+      0.314,
+      5.81,
+      a,
+    );
+  }
   block(station, dark, 0, 0, -5.3, 41, 0.62, 0.62);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
