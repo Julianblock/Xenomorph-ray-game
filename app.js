@@ -94,3 +94,64 @@ function home() {
   quiet();
   showTab("campaign");
 }
+function cards() {
+  let index = save?.level ?? (archive.endings.length ? 2 : 0);
+  $("cards").innerHTML = "";
+  missions.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.className = "chapter" + (index === i ? " active" : "");
+    b.innerHTML =
+      '<span class="thumb" style="background-image:var(--' +
+      m.art +
+      ')"></span><span><small>SECTOR 0' +
+      (i + 1) +
+      "</small><strong>" +
+      m.name +
+      "</strong></span><em>↗</em>";
+    b.onclick = () => {
+      mode = "brief";
+      dialog(
+        m.zone,
+        "Sector 0" + (i + 1) + " / " + m.name,
+        [
+          "Restore power on the storm deck and inspect the impossible time clock.",
+          "Trace the extra voice into the flooded condenser galleries.",
+          "Climb to the mast and find a way to bring the last shift home.",
+        ][i],
+        [
+          ...(!save && archive.endings.length
+            ? [
+                btn(
+                  "Replay sector ↗",
+                  () => {
+                    commit(fresh(i));
+                    startSound();
+                    $("home").hidden = true;
+                    intro(i);
+                  },
+                  true,
+                ),
+              ]
+            : []),
+          btn("Back", home, true),
+        ],
+      );
+    };
+    $("cards").append(b);
+  });
+  $("deploy").innerHTML =
+    (save
+      ? "Resume campaign"
+      : archive.endings.length
+        ? "Begin again"
+        : "Begin campaign") + " <b>↗</b>";
+  $("saveInfo").textContent = !disk
+    ? "Storage unavailable · progress lasts for this session"
+    : save
+      ? "Checkpoint • " +
+        missions[save.level].name +
+        " • " +
+        save.stage +
+        "/2 links restored"
+      : "Keyboard + mouse  /  Single player";
+}
