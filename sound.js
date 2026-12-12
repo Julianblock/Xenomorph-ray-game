@@ -63,3 +63,31 @@ export function fx(f, end, d = 0.15, type = "sine", power = 0.23) {
   };
 }
 
+// Filter the storm buffer into short spatial sounds. All envelopes run on the
+// audio clock so animation frame timing doesn't change their pitch or decay.
+function noise(from, to, duration, power, pan = 0, delay = 0, resonance = 1.4) {
+  if (!ctx) return;
+  const source = ctx.createBufferSource();
+  source.buffer = wind.buffer;
+  const filter = ctx.createBiquadFilter(),
+    gain = ctx.createGain();
+  const stereo = ctx.createStereoPanner(),
+    at = ctx.currentTime + delay;
+  stereo.pan.value = Math.max(-1, Math.min(1, pan));
+  filter.type = "bandpass";
+  filter.Q.value = resonance;
+  filter.frequency.setValueAtTime(from, at);
+  filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(power, at + 0.009);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  source.connect(filter).connect(gain).connect(stereo).connect(bus);
+  source.start(at, Math.random() * 0.35);
+  source.stop(at + duration);
+  source.onended = () => {
+    source.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+    stereo.disconnect();
+  };
+}
