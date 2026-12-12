@@ -1,3 +1,4 @@
+import { habitat } from "./habitat.js";
 import { skyDome } from "./sky.js";
 import * as T from "three";
 import { orbital } from "./orbital.js";
@@ -86,6 +87,7 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
     id === "ship" || id === "orbit"
       ? orbital(id === "ship", tools)
       : wilderness(id, tools);
+  const orbitTime = p.sky === "orbit" ? habitat(scene, tools) : null;
   const debris = [];
   if (id === "comet") {
     const shape = outcrop(),
@@ -107,6 +109,7 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
   }
   function update(t) {
     skyTime(t);
+    orbitTime?.(t);
     debris.forEach((o, i) => {
       o.rotation.y = i + t * (0.035 + i * 0.002);
       o.position.y = 6 + (i % 8) * 1.51 + Math.sin(0.18 * t + i) * 0.82;
