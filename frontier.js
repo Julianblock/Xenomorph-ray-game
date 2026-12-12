@@ -1,3 +1,4 @@
+import { vapor } from "./vapor.js";
 import { habitat } from "./habitat.js";
 import { skyDome } from "./sky.js";
 import * as T from "three";
@@ -88,6 +89,17 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
       ? orbital(id === "ship", tools)
       : wilderness(id, tools);
   const orbitTime = p.sky === "orbit" ? habitat(scene, tools) : null;
+  const vent = id === "comet" ? vapor(scene) : null;
+  const plumes = [
+    [17, -0.28, 1.44],
+    [40, -0.28, 1.25],
+    [58, -0.36, 21],
+    [48, 0, 51],
+    [0.65, -0.32, 34],
+  ].map((xyz) => new T.Vector3(...xyz));
+  const vertical = new T.Vector3(-0.12, 1, 0);
+  let previous = 0,
+    emission = 0;
   const debris = [];
   if (id === "comet") {
     const shape = outcrop(),
@@ -108,6 +120,19 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
     }
   }
   function update(t) {
+    if (vent) {
+      const dt = Math.min(0.08, Math.max(0, t - previous));
+      previous = t;
+      emission -= dt;
+      if (emission <= 0) {
+        emission += 0.076;
+        plumes.forEach((point, index) => {
+          if (Math.cos(t * 1.23 + index * 1.78) > -0.61)
+            vent.emit(point, vertical, "ice");
+        });
+      }
+      vent.update(dt);
+    }
     skyTime(t);
     orbitTime?.(t);
     debris.forEach((o, i) => {
