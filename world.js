@@ -1,3 +1,4 @@
+import { frontier } from "./frontier.js";
 import { landscape } from "./landscape.js";
 import { fieldKit } from "./field-kit.js";
 import * as T from "three";
@@ -597,7 +598,7 @@ export function buildWorld(scene, m, index, terrainId) {
   const sites = {},
     lamps = [],
     letters = "SABX",
-    indoors = terrainId === "tunnels";
+    indoors = terrainId === "tunnels" || terrainId === "ship";
   let terrain = indoors ? 0x112427 : index === 2 ? 0x243139 : 0x1a3038;
   scene.background = new T.Color(terrain);
   scene.fog = new T.FogExp2(terrain, 0.026);
@@ -616,6 +617,21 @@ export function buildWorld(scene, m, index, terrainId) {
   const ice = terrainId === "frost",
     ash = terrainId === "ash";
   const natural = ice || ash ? landscape(ice, put, scene, lamps) : null;
+  const region = frontier(terrainId, scene, moon, hemi, warm, {
+    box,
+    rod,
+    put,
+    strut,
+    lamps,
+    steel,
+    dark,
+    cyan,
+    amber,
+    rust,
+    floor,
+  });
+  const border = (i, j) =>
+    !i || !j || j === m.map.length - 1 || i === m.map[j].length - 1;
   for (let j = 0; j < m.map.length; j++)
     for (let i = 0; i < m.map[j].length; i++) {
       const ch = m.map[j][i],
@@ -630,6 +646,10 @@ export function buildWorld(scene, m, index, terrainId) {
           [i, j + 1],
         ].some(([a, b]) => m.map[b]?.[a] && m.map[b][a] !== "#");
         if (!adjacent) continue;
+        if (region) {
+          if (!border(i, j)) region.wall(x, z, k);
+          continue;
+        }
         if (natural) {
           natural.ridge(x, z, k);
           continue;
@@ -659,8 +679,9 @@ export function buildWorld(scene, m, index, terrainId) {
         }
         continue;
       }
-      box(natural?.ground ?? floor, x, -0.14, z, 5, 0.27, 5);
-      if (indoors) {
+      if (region) region.tile(x, z, k);
+      else box(natural?.ground ?? floor, x, -0.14, z, 5, 0.27, 5);
+      if (indoors && !region) {
         box(wall, x, 4.95, z, 5, 0.3, 5);
         box(dark, x, 4.52, z, 5, 0.33, 0.26);
         for (let n = 0; n < 3; n++)
@@ -679,7 +700,7 @@ export function buildWorld(scene, m, index, terrainId) {
           box(black, x, 4.41, z, 1.9, 0.08, 0.27);
         }
       }
-      if (!natural && k % 9 === 0) {
+      if (!region && !natural && k % 9 === 0) {
         box(dark, x, 0.016, z, 2.4, 0.014, 0.73);
         for (let s = 0; s < 11; s++)
           box(steel, x - 1.1 + s * 0.22, 0.028, z, 0.05, 0.022, 0.72);
@@ -693,6 +714,10 @@ export function buildWorld(scene, m, index, terrainId) {
         if (m.map[j + dj]?.[i + di] !== "#") continue;
         const xx = x + di * 2.38,
           zz = z + dj * 2.38;
+        if (region) {
+          region.edge(xx, zz, di, dj, k, border(i + di, j + dj));
+          continue;
+        }
         if (natural) {
           natural.edge(xx, zz, di, dj, k);
           continue;
@@ -752,7 +777,7 @@ export function buildWorld(scene, m, index, terrainId) {
         }
       }
     }
-  if (!indoors && !natural) {
+  if (!indoors && !natural && !region) {
     // Guyed gantries, suspended power feeds and antenna above the flooded approach.
     for (let n = 0; n < 4; n++) {
       let x = 10 + n * 14,
@@ -822,7 +847,7 @@ export function buildWorld(scene, m, index, terrainId) {
       if (n % 5 === 0) link(dish, end, V(0, 4.2, 0), 0.055, dark);
     }
     part(dish, tube, rust, 0, 4.18, 0, 0.23, 0.76, 0.23);
-  } else if (indoors) {
+  } else if (indoors && !region) {
     // The exchanger has insulated pressure vessels suspended between the galleries.
     for (let n = 0; n < 5; n++) {
       let x = 6 + n * 11,
@@ -833,7 +858,7 @@ export function buildWorld(scene, m, index, terrainId) {
       cable(V(x - 3, 4.6, z), V(x + 4, 4.6, z + 3), 0.95);
     }
   }
-  if (!indoors && !natural) {
+  if (!indoors && !natural && !region) {
     for (let n = 0; n < 33; n++) {
       const theta = n * 2.3999;
       let x = 30 + Math.sin(theta) * (48 + (n % 5) * 3),
@@ -860,7 +885,10 @@ export function buildWorld(scene, m, index, terrainId) {
     lamps,
     sites,
     moon,
-    baseFog: indoors ? 0.035 : ice ? 0.038 : ash ? 0.03 : 0.023,
+    region,
+    terrainId,
+    baseFog:
+      region?.haze ?? (indoors ? 0.035 : ice ? 0.038 : ash ? 0.03 : 0.023),
     indoors,
     ice,
     ash,
@@ -900,7 +928,7 @@ export function disposeObjects(root) {
   });
   geometries.forEach((g) => g.dispose());
   materials.forEach((m) => {
-    if (m.map?.isCanvasTexture) m.map.dispose();
+    if (m.map?.isCanvasTexture || m.userData.ownsMap) m.map.dispose();
     m.dispose();
   });
 }
