@@ -36,9 +36,12 @@ const drawMap = (canvas, map) => {
   );
   g.restore();
 };
-export function freePlay(panel, checkpoints, enter, initialLevel = 0) {
-  let level = initialLevel,
-    terrain = nativeTerrain[level];
+export function freePlay(panel, checkpoints, enter, initialLevel) {
+  const newest = Object.values(checkpoints)
+    .filter((c) => initialLevel == null || c.level === initialLevel)
+    .sort((a, b) => b.savedAt - a.savedAt)[0];
+  let level = initialLevel ?? newest?.level ?? 0,
+    terrain = newest?.terrain ?? nativeTerrain[level];
   panel.innerHTML =
     '<div class="kicker">RAY / INDEPENDENT MISSIONS</div><h3>Free play</h3><div class="chooser"><div class="maplist"></div><div class="plan"><canvas width="408" height="236" aria-label="Sector floor plan"></canvas><p></p></div><div class="biomes"></div></div><div class="sortie"><div class="buttons"></div><small>Separate checkpoint per map and terrain</small></div>';
   const plans = panel.querySelector(".maplist"),
@@ -82,6 +85,9 @@ export function freePlay(panel, checkpoints, enter, initialLevel = 0) {
       " → " +
       selected.exit;
     const saved = checkpoints[level + "-" + terrain];
+    panel.querySelector(".sortie small").textContent = saved
+      ? "Saved · " + saved.stage + "/2 links · " + saved.hp + "% suit"
+      : "Separate checkpoint per map and terrain";
     const start = document.createElement("button");
     start.className = "primary";
     start.textContent = saved ? "Resume free play ↗" : "Deploy ↗";
