@@ -72,3 +72,14 @@ await p.getByText("Signal lost", { exact: true }).waitFor({ timeout: 20000 });
 await p.getByText("Retry checkpoint ↗").click();
 assert(await p.locator("#hud").isVisible());
 console.log("death + retry passed");
+await seed({ level: 1, stage: 1, pos: [50, 1.72, 35] });
+await p.keyboard.press("KeyE");
+await p.getByText("Answer the pipes", { exact: true }).waitFor();
+for (let i = 0; i < 5; i++)
+  await p.getByText("Long ━", { exact: true }).click();
+assert.match(await p.locator(".decoder").innerText(), /NO REPLY/);
+for (const label of ["Short •", "Short •", "Short •", "Long ━", "Long ━"])
+  await p.getByText(label, { exact: true }).click();
+assert(await p.locator("#hud").isVisible());
+assert.match(await p.locator("#obj").innerText(), /Cycle the mast airlock/);
+console.log("acoustic puzzle passed");
