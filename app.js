@@ -172,7 +172,7 @@ function cards() {
         "/2 links restored"
       : "Keyboard + mouse  /  Single player";
 }
-function showTab(t, level = 0) {
+function showTab(t, level) {
   tab = t;
   document
     .querySelectorAll("nav button")
