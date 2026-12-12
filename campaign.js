@@ -190,3 +190,57 @@ export const endings = {
   ],
 };
 
+// Each link repeats the previous shift's voices through a new bank of speakers.
+// Number the arrivals separately from the resident creatures for older saves.
+export const breaches = [
+  [
+    [
+      [3, 1],
+      [2, 4],
+    ],
+    [
+      [7, 3],
+      [3, 5],
+      [2, 3],
+    ],
+    [
+      [10, 4],
+      [7, 7],
+      [11, 7],
+    ],
+  ],
+  [
+    [
+      [4, 1],
+      [3, 3],
+    ],
+    [
+      [1, 8],
+      [5, 5],
+      [3, 3],
+    ],
+    [
+      [12, 4],
+      [7, 8],
+      [12, 7],
+      [9, 5],
+    ],
+  ],
+  [
+    [
+      [4, 1],
+      [1, 4],
+      [6, 2],
+    ],
+    [
+      [10, 1],
+      [13, 5],
+      [10, 3],
+    ],
+    [
+      [6, 7],
+      [11, 6],
+      [9, 4],
+    ],
+  ],
+];
