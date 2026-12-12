@@ -807,3 +807,44 @@ function placeEcho(p, remaining) {
   decoy.visible = true;
   decoyTimer = remaining;
 }
+export function scout() {
+  preview = { time: 0, pos: cam.position.clone(), yaw };
+  const s = world.sites.S,
+    goal = world.sites.A;
+  cam.position.set(s.x, s.y + 3.65, s.z);
+  cam.lookAt(goal.x, 1.2, goal.z);
+}
+function finishScout() {
+  if (!preview) return;
+  cam.position.copy(preview.pos);
+  yaw = preview.yaw;
+  pitch = 0;
+  cam.rotation.set(0, yaw, 0, "YXZ");
+  hand.visible = true;
+  preview = null;
+}
+export function lock() {
+  try {
+    renderer.domElement.requestPointerLock()?.catch(() => {});
+  } catch {}
+}
+export function play() {
+  finishScout();
+  running = true;
+  last = performance.now();
+  useLock = !!document.pointerLockElement;
+  keys.clear();
+  held = false;
+  $("hud").hidden = false;
+  lock();
+}
+export function halt() {
+  finishScout();
+  running = false;
+  held = false;
+  aiming = false;
+  keys.clear();
+  useLock = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  $("hud").hidden = true;
+}
