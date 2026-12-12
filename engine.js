@@ -1,8 +1,10 @@
+import { impacts } from "./impact.js";
 import * as T from "three";
 import { buildWorld, alien, gunModel, disposeObjects, CELL } from "./world.js";
 import { guns, missions, breaches, siege, cantorId } from "./campaign.js";
 import {
   fx,
+  fracture,
   weatherSound,
   pulseSound,
   screech,
@@ -13,7 +15,8 @@ import {
 const $ = (id) => document.getElementById(id),
   v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   clamp = T.MathUtils.clamp;
-let models = [];
+let models = [],
+  debris;
 let weaponScene,
   weaponCamera,
   aiming = false,
@@ -284,6 +287,7 @@ export function prepare(save, opts, callbacks) {
   killed = [...data.killed];
   seenKits = [...(data.kits || [])];
   scene = new T.Scene();
+  debris = impacts(scene);
   scene.environment = env;
   scene.environmentIntensity = 0.84;
   cam = new T.PerspectiveCamera(71, innerWidth / innerHeight, 0.035, 240);
@@ -1014,7 +1018,8 @@ function fire() {
   cam.updateMatrixWorld(true);
   let origin = cam.position.clone(),
     start = cam.localToWorld(v(0.24 * (1 - aimBlend), -0.18, -0.85));
-  let marked = false;
+  let marked = false,
+    downed = false;
   for (let p = 0; p < g.pellets; p++) {
     ray.setFromCamera(
       new T.Vector2(
@@ -1050,7 +1055,13 @@ function fire() {
           along < dist &&
           ray.ray.distanceSqToPoint(tmp) < (radius * k) ** 2
         ) {
-          dist = along;
+          dist = Math.max(
+            0.08,
+            along -
+              Math.sqrt(
+                Math.max(0, (radius * k) ** 2 - ray.ray.distanceSqToPoint(tmp)),
+              ),
+          );
           hit = a;
         }
       }
@@ -1067,29 +1078,20 @@ function fire() {
         hit.leapCooldown = 2.3;
       }
       hit.flinch = hit === boss ? 0 : 0.06;
-      spark(end, 0xbad17d);
+      debris.burst(end, rd, hit.hp <= 0);
       if (hit.hp <= 0) {
         killed.push(hit.id);
         hit.deathAge = 0;
         hit.root.position.y = 0;
         if (hit === boss) rumble();
-        for (let i = 0; i < 8; i++) {
-          const velocity = v(
-            Math.random() - 0.5,
-            Math.random() * 0.9,
-            Math.random() - 0.5,
-          ).multiplyScalar(4);
-          spark(end, i % 3 ? 0x85b8a4 : 0xffbe6c, 0.04);
-          const mote = effects.at(-1);
-          mote.velocity = velocity;
-          mote.life = mote.max = 0.25 + Math.random() * 0.22;
-        }
+        downed = true;
         fx(370, 43, 0.34, "sawtooth", 0.13);
       }
-    } else if (dist < 64) spark(end, 0xf2a65e, 0.055);
+    } else if (dist < 64) debris.burst(end, rd, false, true);
   }
   if (marked) {
-    $("aim").className = "hit";
+    fracture(downed);
+    $("aim").className = downed ? "hit down" : "hit";
     setTimeout(() => ($("aim").className = ""), 120);
   }
 }
@@ -1260,14 +1262,11 @@ function loop(now) {
   }
   cam.rotation.z = hurt * 0.031 * Math.sin(clock * 48);
   if (held || keys.has("Space")) fire();
+  debris.update(dt);
   flash.intensity = Math.max(0, flash.intensity - dt * 105);
   for (let i = effects.length - 1; i >= 0; i--) {
     let e = effects[i];
     e.life -= dt;
-    if (e.velocity) {
-      e.velocity.y -= 9.8 * dt;
-      e.mesh.position.addScaledVector(e.velocity, dt);
-    }
     e.mesh.material.opacity = Math.max(0, e.life / e.max);
     if (e.life <= 0) {
       scene.remove(e.mesh);
