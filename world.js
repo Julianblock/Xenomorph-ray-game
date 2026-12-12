@@ -845,3 +845,40 @@ export function buildWorld(scene, m, index) {
   return { lamps, sites, moon, baseFog: indoors ? 0.035 : 0.023, indoors };
 }
 
+// Keep reusable geometry and materials alive across sector loads.
+const sharedGeometry = new Set([cube, ball, tube, cone, rounded]);
+const sharedMaterial = new Set([
+  steel,
+  dark,
+  rust,
+  black,
+  shell,
+  bone,
+  rubber,
+  wall,
+  floor,
+  amber,
+  cyan,
+  red,
+  equipment,
+  carapace,
+  crown,
+  tendon,
+]);
+export function disposeObjects(root) {
+  const geometries = new Set(),
+    materials = new Set();
+  root.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
+    if (o.geometry && !sharedGeometry.has(o.geometry))
+      geometries.add(o.geometry);
+    if (o.material && !sharedMaterial.has(o.material))
+      materials.add(o.material);
+    if (o.isLight && o.shadow) o.shadow.dispose();
+  });
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => {
+    if (m.map?.isCanvasTexture) m.map.dispose();
+    m.dispose();
+  });
+}
