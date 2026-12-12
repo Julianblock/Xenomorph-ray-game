@@ -1,3 +1,4 @@
+import { portrait } from "./portrait.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -30,12 +31,9 @@ export function makeRay() {
     boots = cloth(0x202324),
     pants = cloth(0x343d42),
     skin = cloth(0xc48f77),
-    beard = cloth(0x55443b),
-    salt = cloth(0x988c7c),
-    cap = cloth(0x40434a);
+    trim = cloth(0x323c39);
   const pack = cloth(0x3c4746, 0.46, 0.35),
     steel = cloth(0x808987, 0.29, 0.71),
-    rust = cloth(0xa94929),
     amber = cloth(0xda9142);
   const glow = new T.MeshBasicMaterial({ color: 0x80ece0 });
   function joint(parent, x, y, z) {
@@ -68,7 +66,7 @@ export function makeRay() {
     }
   }
   const weave = new T.CanvasTexture(grain);
-  for (const material of [coat, fold, pants, cap, boots]) {
+  for (const material of [coat, fold, pants, trim, boots]) {
     material.map = weave;
     material.bumpMap = weave;
     material.bumpScale = 0.012;
@@ -91,42 +89,23 @@ export function makeRay() {
   const body = joint(hips, 0, 0, 0);
   oval(body, coat, 0, 0.324, 0, 0.341, 0.425, 0.25);
   box(body, coat, 0, 0.355, 0, 0.615, 0.544, 0.408);
-  oval(body, fold, 0, 0.596, 0.029, 0.33, 0.16, 0.25);
-  oval(body, skin, 0, 0.672, 0, 0.114, 0.143, 0.117);
+  oval(body, fold, 0, 0.548, 0.079, 0.32, 0.136, 0.234);
+  oval(body, skin, 0, 0.69, -0.014, 0.132, 0.158, 0.13);
   box(body, boots, 0, 0.05, 0, 0.598, 0.098, 0.431);
   box(body, steel, 0, 0.06, -0.224, 0.128, 0.073, 0.023);
   box(body, fold, 0, 0.369, -0.24, 0.038, 0.495, 0.025);
-  band(body, fold, 0.614, 0.333, 0.016, 0.76);
-  band(body, coat, 0.646, 0.31, 0.026, 0.75);
-  const head = joint(body, 0, 0.826, -0.027);
-  oval(head, skin, 0, 0, 0, 0.154, 0.192, 0.16);
-  oval(head, skin, 0, -0.029, -0.153, 0.032, 0.035, 0.044);
-  oval(head, beard, 0, -0.115, -0.102, 0.084, 0.083, 0.07);
-  oval(head, salt, 0, -0.152, -0.121, 0.06, 0.055, 0.049);
-  oval(head, beard, 0, -0.071, -0.154, 0.082, 0.019, 0.025);
-  oval(head, cap, 0, 0.112, 0.007, 0.169, 0.125, 0.173);
-  oval(head, rust, 0, 0.063, 0, 0.174, 0.05, 0.178);
-  oval(head, cap, 0, 0.081, 0, 0.176, 0.055, 0.18);
-  for (let i = 0; i < 5; i++)
-    band(head, cap, 0.063 + i * 0.012, 0.172 - i * 0.001, 0.0055, 1.024);
-  band(head, rust, 0.05, 0.172, 0.005, 1.015);
+  band(body, trim, 0.575, 0.302, 0.013, 0.72);
+  band(body, coat, 0.604, 0.293, 0.022, 0.689);
+  const head = joint(body, 0, 0.889, -0.079);
+  portrait(head);
   const legs = [],
     arms = [];
   for (const side of [-1, 1]) {
-    oval(head, skin, side * 0.145, -0.01, 0, 0.025, 0.044, 0.03);
-    oval(
-      head,
-      beard,
-      side * 0.059,
-      0.03,
-      -0.147,
-      0.041,
-      0.008,
-      0.011,
-    ).rotation.z = side * 0.08;
-    oval(head, boots, side * 0.057, 0.006, -0.149, 0.014, 0.009, 0.007);
-    box(head, boots, side * 0.16, 0, 0.008, 0.041, 0.125, 0.098);
-    box(head, pack, side * 0.178, 0, 0.008, 0.017, 0.083, 0.078);
+    oval(head, skin, side * 0.15, -0.02, 0.007, 0.028, 0.053, 0.035);
+    oval(head, boots, side * 0.166, -0.019, 0.003, 0.021, 0.062, 0.048);
+    box(head, pack, side * 0.182, -0.016, 0.002, 0.021, 0.082, 0.067);
+    box(head, amber, side * 0.194, -0.02, 0.002, 0.008, 0.042, 0.012);
+    oval(body, coat, side * 0.207, 0.56, -0.074, 0.116, 0.124, 0.139);
     box(
       body,
       boots,
@@ -227,7 +206,7 @@ export function makeRay() {
     hips.position.y = 0.91 - (moving ? 0.043 * Math.abs(Math.cos(stride)) : 0);
     body.rotation.x = -0.055 - (sprint ? 0.15 : 0) + pitch * 0.16;
     body.rotation.y = 0.073 * swing;
-    head.rotation.x = pitch * 0.53;
+    head.rotation.x = 0.055 + pitch * 0.48 + (sprint ? 0.135 : 0);
     legs.forEach(({ thigh, knee }, i) => {
       const phase = swing * (i ? 1 : -1);
       thigh.rotation.x =
