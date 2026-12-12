@@ -31,7 +31,7 @@ export function followCamera() {
     }
     if (distance * fraction < 0.78) return eyes;
     camera.position.copy(origin).addScaledVector(desired, fraction);
-    if (front) focus.copy(origin).add(new T.Vector3(0, -0.57, 0));
+    if (front) focus.set(origin.x, origin.y - 0.57, origin.z);
     else {
       eyes.getWorldDirection(focus);
       focus.multiplyScalar(9).add(origin);
@@ -39,7 +39,12 @@ export function followCamera() {
     }
     camera.lookAt(focus);
     camera.aspect = eyes.aspect;
-    camera.fov = eyes.fov;
+    const constrained = T.MathUtils.clamp(
+      (3.1 - distance * fraction) / 1.3,
+      0,
+      1,
+    );
+    camera.fov = eyes.fov + constrained * 24 * (1 - aim);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return camera;
