@@ -565,3 +565,21 @@ function injure(amount, pos) {
   fx(112, 28, 0.41, "triangle", 0.43);
   if (!hp) api.dead();
 }
+function arrival(enemy) {
+  const pos = enemy.root.position;
+  enemy.root.visible = true;
+  enemy.active = true;
+  enemy.fall = world.indoors ? 1.86 : 3.65;
+  enemy.leapCooldown = 1.15;
+  enemy.attack = 1.32;
+  enemy.root.rotation.y = Math.atan2(
+    cam.position.x - pos.x,
+    cam.position.z - pos.z,
+  );
+  warn(pos);
+  screech(Math.sin(attackAngle(pos)), enemy === boss);
+  if (enemy === boss) {
+    lightning = 1;
+    rumble();
+  }
+}
