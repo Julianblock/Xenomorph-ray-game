@@ -64,7 +64,7 @@ try {
         Object.keys(JSON.parse(localStorage.getItem("blackrain.sorties.1")))
           .length,
     ),
-    20,
+    sectors.length * Object.keys(terrains).length,
   );
   assert.deepEqual(errors, []);
 } finally {
