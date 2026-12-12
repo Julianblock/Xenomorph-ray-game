@@ -3,7 +3,8 @@ import { followCamera } from "./camera.js";
 import { impacts } from "./impact.js";
 import * as T from "three";
 import { buildWorld, alien, gunModel, disposeObjects, CELL } from "./world.js";
-import { guns, missions, breaches, siege, cantorId } from "./campaign.js";
+import { sectors, terrains, nativeTerrain } from "./expeditions.js";
+import { guns, breaches, siege, cantorId } from "./campaign.js";
 import {
   fx,
   fracture,
@@ -304,7 +305,7 @@ export function prepare(save, opts, callbacks) {
   decoyTimer = decoyReady = decoyBeat = 0;
   defense = data.defense ?? -1;
   guardReady = !!data.guardReady;
-  mission = missions[data.level];
+  mission = sectors[data.level];
   stage = data.stage;
   hp = data.hp;
   slot = data.slot;
@@ -319,13 +320,18 @@ export function prepare(save, opts, callbacks) {
   cam = new T.PerspectiveCamera(71, innerWidth / innerHeight, 0.035, 240);
   cam.rotation.order = "YXZ";
   scene.add(cam);
-  world = buildWorld(scene, mission, data.level);
+  world = buildWorld(
+    scene,
+    mission,
+    data.level,
+    data.terrain ?? nativeTerrain[data.level],
+  );
   scene.traverse((o) => {
     if (o.isMesh) o.layers.enable(1);
   });
-  if (!world.indoors) {
+  if (!world.indoors && !world.ash) {
     scene.background = env;
-    scene.backgroundIntensity = 0.72;
+    scene.backgroundIntensity = world.ice ? 1.92 : 0.72;
     scene.backgroundRotation.y = 0.65;
     scene.backgroundBlurriness = 0.012;
   }
@@ -426,7 +432,7 @@ export function prepare(save, opts, callbacks) {
     scene.add(mesh);
     kits.push({ id: j, mesh });
   }
-  let count = world.indoors ? 100 : 1050,
+  let count = world.indoors ? 100 : world.ice ? 2880 : world.ash ? 1140 : 1050,
     arr = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) {
     let b = i * 6;
@@ -439,9 +445,9 @@ export function prepare(save, opts, callbacks) {
   weather = new T.LineSegments(
     geo,
     new T.LineBasicMaterial({
-      color: 0xb3dbe2,
+      color: world.ice ? 0xedfaff : world.ash ? 0xff8a3e : 0xb3dbe2,
       transparent: true,
-      opacity: 0.3,
+      opacity: world.ice || world.ash ? 0.85 : 0.3,
       depthWrite: false,
     }),
   );
@@ -546,7 +552,7 @@ function restoreEncounters() {
   }
 }
 function breach(link) {
-  const group = breaches[data.level][link];
+  const group = (mission.groups ?? breaches[data.level])[link];
   let count = group.length;
   if (settings.difficulty === "story") count = 1;
   else if (!link && settings.difficulty === "standard") count--;
@@ -1011,7 +1017,7 @@ function completeLink() {
   stock[2] += 6;
   fx(510, 980, 0.28, "sine");
   say("RECORDER  //  " + mission.tasks[t][2], 9);
-  api.voice(data.level + "t" + t);
+  if (!mission.groups) api.voice(data.level + "t" + t);
   breach(stage);
   clang(0);
   updateObjective();
@@ -1367,15 +1373,18 @@ function loop(now) {
   weather.position.set(cam.position.x, 0, cam.position.z);
   const gust = world.indoors ? 0 : 1.4 + storm * 5;
   for (let i = 0; i < a.length; i += 6) {
-    a[i] += gust * dt;
-    a[i + 1] -= (8 + storm * 9) * dt;
+    const flake = world.ice || world.ash;
+    a[i] += (flake ? gust * 0.52 + Math.sin(clock + i) : gust) * dt;
+    if (a[i] > 21) a[i] -= 42;
+    a[i + 1] -=
+      (flake ? 1.7 + storm * 2 + Math.cos(i + clock) : 8 + storm * 9) * dt;
     if (a[i + 1] < 0) {
       a[i + 1] = world.indoors ? 4.6 : 14;
       a[i] = (Math.random() - 0.5) * 42;
       a[i + 2] = (Math.random() - 0.5) * 42;
     }
-    a[i + 3] = a[i] + gust * 0.039;
-    a[i + 4] = a[i + 1] - 0.4 - storm * 0.34;
+    a[i + 3] = a[i] + gust * (flake ? 0.009 : 0.039);
+    a[i + 4] = a[i + 1] - (flake ? 0.048 : 0.4 + storm * 0.34);
     a[i + 5] = a[i + 2] + 0.02;
   }
   weather.geometry.attributes.position.needsUpdate = true;
@@ -1453,7 +1462,10 @@ function loop(now) {
         ? "[ E ]  " + (stage < 2 ? mission.tasks[stage][1] : mission.exit)
         : "";
     $("climate").innerHTML =
-      mission.weather.toUpperCase() +
+      (data.terrain
+        ? terrains[data.terrain].weather
+        : mission.weather
+      ).toUpperCase() +
       "<b>" +
       (world.indoors
         ? "DRIP LINE  /  4 °C"
