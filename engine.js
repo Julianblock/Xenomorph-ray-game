@@ -1,3 +1,4 @@
+import { contact } from "./frontier-materials.js";
 import { flakeMap } from "./atmosphere.js";
 import { makeRay } from "./operator.js";
 import { followCamera } from "./camera.js";
@@ -544,10 +545,18 @@ function spawnFoe(id, x, z, kind, delay = 0, saved = null) {
   model.root.rotation.y =
     saved?.yaw ?? Math.atan2(cam.position.x - pos.x, cam.position.z - pos.z);
   scene.add(model.root);
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(2.38 * model.scale, 1.68 * model.scale),
+    contact(),
+  );
+  shade.rotation.x = -Math.PI / 2;
+  shade.visible = false;
+  scene.add(shade);
   const profile = profiles[kind];
   const foe = {
     ...model,
     ...profile,
+    shade,
     id,
     kind,
     hp: saved?.hp ?? profile.hp,
@@ -888,7 +897,7 @@ function placeEcho(p, remaining) {
   decoyTimer = remaining;
 }
 export function scout() {
-  preview = { time: 0, pos: cam.position.clone(), yaw };
+  preview = { time: 0, pos: cam.position.clone(), yaw, pitch };
   const s = world.sites.S,
     goal = world.sites.A;
   cam.position.set(s.x, s.y + 3.65, s.z);
@@ -898,8 +907,8 @@ function finishScout() {
   if (!preview) return;
   cam.position.copy(preview.pos);
   yaw = preview.yaw;
-  pitch = 0;
-  cam.rotation.set(0, yaw, 0, "YXZ");
+  pitch = preview.pitch;
+  cam.rotation.set(pitch, yaw, 0, "YXZ");
   hand.visible = true;
   preview = null;
 }
@@ -1461,6 +1470,16 @@ function loop(now) {
   if (!running) return;
   let pressure = defense >= 0 && !guardReady ? 0.65 : 0;
   for (const enemy of foes) {
+    const base = enemy.root.position;
+    enemy.shade.visible = enemy.root.visible;
+    if (enemy.shade.visible) {
+      enemy.shade.position.set(base.x, 0.047, base.z);
+      enemy.shade.rotation.z = enemy.root.rotation.y;
+      enemy.shade.material.opacity =
+        enemy.hp <= 0
+          ? Math.max(0, 0.96 - enemy.deathAge * 0.37)
+          : Math.max(0, 1 - base.y * 0.64);
+    }
     if (enemy.hp <= 0) {
       enemy.deathAge += dt;
       enemy.root.rotation.z = Math.min(1.48, enemy.deathAge * 4);
@@ -1489,6 +1508,7 @@ function loop(now) {
       stock[2] += 6;
       seenKits.push(kit.id);
       scene.remove(kit.mesh);
+      disposeObjects(kit.mesh);
       kits.splice(i, 1);
       fx(560, 910, 0.17);
       say("FIELD CACHE  //  Suit patched · ammunition recovered", 3);
