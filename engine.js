@@ -583,3 +583,50 @@ function arrival(enemy) {
     rumble();
   }
 }
+function newPulse(position) {
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.936, 1, 80),
+    new T.MeshBasicMaterial({
+      color: 0xff612d,
+      transparent: true,
+      opacity: 0.9,
+      side: T.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.scale.setScalar(3.9);
+  ring.position.copy(position);
+  ring.position.y = 0.065;
+  const light = new T.PointLight(0xff3e16, 0, 6);
+  light.position.set(0, 0, 1);
+  ring.add(light);
+  scene.add(ring);
+  return { ring, light, remaining: 1.84 };
+}
+function tickPulse(dt) {
+  if (!pulse && boss?.hp > 0 && boss.delay <= 0 && (pulseWait -= dt) <= 0) {
+    pulse = newPulse(cam.position);
+    fx(90, 710, 1.8, "triangle", 0.23);
+  }
+  if (!pulse) return;
+  const { ring, light } = pulse;
+  pulse.remaining -= dt;
+  light.intensity = 3 + 12 * (1 - pulse.remaining / 1.84);
+  const trapped =
+    ring.position.distanceToSquared(v(cam.position.x, 0.065, cam.position.z)) <
+    3.9 ** 2;
+  $("pulseAlert").textContent = trapped ? "SONIC PULSE   /   MOVE" : "";
+  if (pulse.remaining <= 0 || boss?.hp <= 0) {
+    if (pulse.remaining <= 0) {
+      rumble();
+      spark(ring.position, 0xff8643, 0.7);
+      if (trapped) injure(22, boss.root.position);
+    }
+    scene.remove(ring);
+    disposeObjects(ring);
+    pulse = null;
+    pulseWait = 3.1;
+    $("pulseAlert").textContent = "";
+  }
+}
