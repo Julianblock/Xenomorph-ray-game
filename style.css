@@ -789,9 +789,56 @@ kbd {
 }
 #keysHint {
   position: absolute;
-  top: 94px;
-  right: 22px;
-  opacity: 0.76;
+  left: 22px;
+  bottom: 99px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 11px;
+  row-gap: 3px;
+  padding: 7px 9px;
+  border-left: 2px solid #f2ae59;
+  background: linear-gradient(100deg, #071317de, #0713178c);
+  color: #e8efeb;
+  font: 10px/1.05 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.018em;
+  border-radius: 1px;
+}
+#keysHint span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+#keysHint kbd {
+  display: inline-block;
+  padding: 2px 3px;
+  min-width: 17px;
+  text-align: center;
+  background: #e6ad5412;
+  border: 1px solid #e6ad546b;
+  color: #ffca80;
+  font: 600 9px/1 var(--mono);
+  border-radius: 2px;
+}
+#keysHint span:nth-child(odd) kbd {
+  min-width: 38px;
+}
+#radar {
+  bottom: 192px;
+}
+@media (max-height: 540px) {
+  #keysHint {
+    bottom: 93px;
+  }
+  #radar {
+    bottom: 186px;
+    height: 76px;
+    width: 76px;
+  }
+  #radar.expanded {
+    left: 212px;
+    bottom: 28px;
+  }
 }
 #controlsKey:hover {
   color: var(--amber);
@@ -848,9 +895,6 @@ kbd {
 @media (max-width: 660px) {
   .shortcuts {
     grid-template-columns: 1fr;
-  }
-  #keysHint {
-    top: 89px;
   }
 }
 
