@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 export function surface(name, color, roughness, metalness, depth = 0.05) {
@@ -17,8 +18,11 @@ export function surface(name, color, roughness, metalness, depth = 0.05) {
   m.userData.ownsMap = true;
   return m;
 }
-export function outcrop() {
-  const stone = new T.IcosahedronGeometry(1, 3);
+export function outcrop(detail = 5) {
+  const raw = new T.IcosahedronGeometry(1, detail);
+  raw.deleteAttribute("normal");
+  const stone = mergeVertices(raw);
+  raw.dispose();
   const p = stone.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -42,6 +46,7 @@ export function snowbank() {
       z = p.getZ(n);
     const a = Math.cos(7 * x + z * 3) * Math.sin(z * 9 - y * 3);
     p.setY(n, y + 0.052 * a);
+    g.attributes.uv.setXY(n, x * 0.46 + 0.5, z * 0.46 + 0.5);
   }
   g.computeVertexNormals();
   return g;
