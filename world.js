@@ -630,6 +630,31 @@ export function buildWorld(scene, m, index, terrainId) {
     rust,
     floor,
   });
+  if (region && !indoors) {
+    const center = V(
+      ((m.map[0].length - 1) * CELL) / 2,
+      0,
+      ((m.map.length - 1) * CELL) / 2,
+    );
+    moon.target.position.copy(center);
+    moon.position.add(center);
+    scene.add(moon.target);
+    moon.castShadow = true;
+    const shadow = moon.shadow;
+    shadow.mapSize.set(2048, 2048);
+    shadow.bias = -0.00028;
+    shadow.normalBias = 0.031;
+    shadow.radius = 1.55;
+    Object.assign(shadow.camera, {
+      left: -48,
+      right: 48,
+      top: 48,
+      bottom: -48,
+      near: 0.28,
+      far: 155,
+    });
+    shadow.camera.updateProjectionMatrix();
+  }
   const border = (i, j) =>
     !i || !j || j === m.map.length - 1 || i === m.map[j].length - 1;
   for (let j = 0; j < m.map.length; j++)
@@ -877,8 +902,8 @@ export function buildWorld(scene, m, index, terrainId) {
   for (const { geo, mat, ms } of batch.values()) {
     const mesh = new T.InstancedMesh(geo, mat, ms.length);
     ms.forEach((v, n) => mesh.setMatrixAt(n, v));
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = !mat.transparent && !mat.isMeshBasicMaterial;
+    mesh.receiveShadow = !mat.transparent;
     scene.add(mesh);
   }
   return {
