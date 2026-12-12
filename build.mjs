@@ -17,6 +17,8 @@ const art = Object.fromEntries(
     "hive",
     "tape",
     "ray",
+    "face",
+    "pack",
     "bulkhead",
     "deck",
     "sky",
