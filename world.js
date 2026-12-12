@@ -140,3 +140,234 @@ function combine(group) {
     group.add(new T.Mesh(geometry, mat));
   }
 }
+function buildChorus(kind) {
+  const root = new T.Group(),
+    body = new T.Group();
+  root.add(body);
+  const lump = (g, x, y, z, a, b, c, mat = carapace, r = 0) =>
+    part(g, ball, mat, x, y, z, a, b, c, r);
+  // The rib cage leans ahead of the pelvis and the skull overhangs the shoulders.
+  lump(body, 0, 0.12, -0.04, 0.225, 0.34, 0.215);
+  lump(body, 0, 0.45, 0.095, 0.334, 0.38, 0.225, carapace, 0.41);
+  lump(body, 0, -0.18, -0.13, 0.26, 0.21, 0.19);
+  const head = new T.Group();
+  head.position.set(0, 0.82, 0.235);
+  body.add(head);
+  const boss = kind === "cantor";
+  const glow = boss ? red : kind === "runner" ? cyan : amber;
+  // A split facial shield and paired rows of resonating fins frame the throat.
+  lump(head, 0, 0.06, 0.09, 0.244, 0.236, 0.29, black);
+  lump(head, 0, -0.06, 0.34, 0.138, 0.165, 0.098, tendon);
+  for (const s of [-1, 1]) {
+    const cheek = lump(
+      head,
+      s * 0.134,
+      0.095,
+      0.167,
+      0.172,
+      0.204,
+      0.329,
+      crown,
+      -0.24,
+    );
+    cheek.rotation.z = s * 0.36;
+    curve(
+      head,
+      [
+        V(s * 0.03, 0.24, 0.347),
+        V(s * 0.066, 0.12, 0.437),
+        V(s * 0.117, 0.025, 0.46),
+      ],
+      0.016,
+      glow,
+    );
+    curve(
+      head,
+      [
+        V(s * 0.198, 0.056, 0.293),
+        V(s * 0.189, -0.079, 0.436),
+        V(s * 0.122, -0.18, 0.479),
+      ],
+      0.047,
+      carapace,
+    );
+    link(
+      head,
+      V(s * 0.122, -0.18, 0.479),
+      V(s * 0.061, -0.227, 0.554),
+      0.038,
+      bone,
+      cone,
+    );
+    for (let k = 0; k < 5; k++) {
+      const base = V(s * 0.209, 0.105 - k * 0.052, 0.18 - k * 0.043);
+      const width = (boss ? 1.05 : 0.44) - k * 0.043;
+      const tip = V(
+        s * width,
+        (boss ? 0.73 : 0.36) - k * 0.148,
+        -0.32 - 0.06 * k,
+      );
+      link(head, base, tip, boss ? 0.114 : 0.061, carapace, cone);
+      const mid = base.clone().lerp(tip, 0.63);
+      curve(
+        head,
+        [base, mid.clone().add(V(0, 0.036, 0.075)), tip],
+        boss ? 0.018 : 0.009,
+        glow,
+      );
+    }
+    for (let k = 0; k < 4; k++) {
+      const y = 0.61 - 0.091 * k;
+      curve(
+        body,
+        [
+          V(s * 0.047, y - 0.084, 0.367 - k * 0.02),
+          V(s * 0.177, y - 0.05, 0.34 - k * 0.019),
+          V(s * 0.257, y, 0.29 - k * 0.024),
+        ],
+        boss ? 0.024 : 0.012,
+        glow,
+      );
+    }
+    if (boss) {
+      const bar = V(s * 0.84, 0.74, 0.016);
+      sinew(body, V(s * 0.25, 0.52, 0), bar, 0.18, 0.14, carapace);
+      for (let k = 0; k < 4; k++) {
+        const h = 0.64 - k * 0.13;
+        link(
+          body,
+          V(s * 0.59, h, 0),
+          V(s * (1.15 - 0.092 * k), h + 0.35, -0.45),
+          0.095,
+          tendon,
+          cone,
+        );
+      }
+    }
+    // Shoulder blades and six contoured external ribs wrap the chest.
+    for (let k = 0; k < 7; k++) {
+      let y = 0.68 - k * 0.103,
+        w = 0.36 - k * 0.024,
+        z = 0.22 - k * 0.026;
+      curve(
+        body,
+        [
+          V(s * 0.032, y - 0.085, z + 0.132),
+          V(s * w * 0.65, y - 0.035, z + 0.14),
+          V(s * w, y + 0.015, z + 0.05),
+          V(s * w * 0.95, y + 0.055, z - 0.145),
+        ],
+        k < 4 ? 0.035 : 0.027,
+        tendon,
+      );
+    }
+    curve(
+      body,
+      [
+        V(s * 0.085, 0.7, 0.33),
+        V(s * 0.29, 0.73, 0.21),
+        V(s * 0.42, 0.61, 0.08),
+      ],
+      0.045,
+      carapace,
+    );
+    for (let k = 0; k < 3; k++) {
+      const from = V(s * 0.166, 0.63 - 0.15 * k, -0.108);
+      const to = V(s * 0.48, 0.81 - 0.13 * k, -0.58);
+      link(body, from, to, 0.09, carapace, cone);
+    }
+  }
+  head.name = "head";
+  for (const s of [-1, 1]) {
+    let arm = new T.Group();
+    arm.position.set(s * 0.36, 0.6, 0.11);
+    body.add(arm);
+    arm.name = "arm" + s;
+    const shoulder = V(0, 0, 0),
+      elbow = V(s * 0.24, -0.36, -0.055),
+      wrist = V(s * 0.35, -0.49, 0.33);
+    lump(arm, 0, 0, 0, 0.149, 0.164, 0.16);
+    sinew(arm, shoulder, elbow, 0.116, 0.115, carapace);
+    sinew(arm, elbow, wrist, 0.081, 0.1, tendon);
+    curve(arm, [elbow, V(s * 0.36, -0.43, -0.01), wrist], 0.047, carapace);
+    lump(arm, wrist.x, wrist.y, wrist.z, 0.084, 0.065, 0.112);
+    for (let k = 0; k < 4; k++) {
+      let x = wrist.x + s * (k - 1.5) * 0.04;
+      let tip = V(x + s * 0.09, -0.63, 0.53 + k * 0.016);
+      curve(
+        arm,
+        [V(x, -0.5, 0.36), V(x + s * 0.045, -0.54, 0.48), tip],
+        0.02,
+        carapace,
+      );
+      link(
+        arm,
+        tip,
+        V(tip.x - s * 0.018, tip.y - 0.078, tip.z + 0.035),
+        0.018,
+        bone,
+        cone,
+      );
+    }
+    let leg = new T.Group();
+    leg.position.set(s * 0.16, -0.19, -0.1);
+    body.add(leg);
+    leg.name = "leg" + s;
+    const hip = V(0, 0, 0),
+      knee = V(s * 0.22, -0.34, 0.29),
+      heel = V(s * 0.32, -0.68, -0.19),
+      foot = V(s * 0.36, -0.89, 0.14);
+    sinew(leg, hip, knee, 0.15, 0.141, carapace);
+    lump(leg, knee.x, knee.y, knee.z, 0.104, 0.11, 0.105);
+    sinew(leg, knee, heel, 0.085, 0.104, tendon);
+    curve(leg, [knee, V(s * 0.28, -0.52, 0.005), heel], 0.041, carapace);
+    sinew(leg, heel, foot, 0.052, 0.071, tendon);
+    for (let k = 0; k < 3; k++) {
+      let x = s * (0.28 + k * 0.079);
+      curve(leg, [foot, V(x, -0.91, 0.26), V(x, -0.91, 0.39)], 0.03, carapace);
+      link(
+        leg,
+        V(x, -0.91, 0.39),
+        V(x + s * 0.014, -0.93, 0.47),
+        0.025,
+        bone,
+        cone,
+      );
+    }
+  }
+  const tail = new T.Group();
+  body.add(tail);
+  let last = V(0, -0.19, -0.14);
+  for (let k = 1; k <= 15; k++) {
+    const f = k / 15,
+      p = V(
+        Math.sin(f * 2.9) * 0.92,
+        -0.19 - 0.45 * Math.sin(f * Math.PI) + f * 0.78,
+        -0.14 - f * 1.89,
+      ),
+      r = 0.111 * (1 - f * 0.8);
+    link(tail, last, p, r, carapace);
+    lump(tail, p.x, p.y, p.z, r * 1.06, r * 0.84, r * 0.74, tendon);
+    if (k % 2)
+      link(
+        tail,
+        p,
+        V(p.x, p.y + r * 1.55, p.z - 0.065),
+        r * 0.52,
+        carapace,
+        cone,
+      );
+    last = p;
+  }
+  link(
+    tail,
+    last,
+    last.clone().add(V(-0.06, 0.19, -0.21)),
+    0.081,
+    carapace,
+    cone,
+  );
+  tail.name = "tail";
+  combine(root);
+  return root;
+}
