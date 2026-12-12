@@ -155,3 +155,103 @@ function target() {
   if (defense === 0 && !guardReady && boss?.hp > 0) return boss.root.position;
   return world.sites[stage < 2 ? mission.tasks[stage][0] : "X"];
 }
+function init() {
+  if (renderer) return;
+  renderer = new T.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  $("view").append(renderer.domElement);
+  env = new T.TextureLoader().load(window.ART.sky);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.colorSpace = T.SRGBColorSpace;
+  function size() {
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, settings?.quality === "high" ? 1.75 : 1.1),
+    );
+    renderer.setSize(innerWidth, innerHeight);
+    if (cam) {
+      cam.aspect = innerWidth / innerHeight;
+      cam.updateProjectionMatrix();
+      if (weaponCamera) {
+        weaponCamera.aspect = cam.aspect;
+        weaponCamera.updateProjectionMatrix();
+      }
+    }
+  }
+  window.addEventListener("resize", size);
+  renderer.userDataSize = size;
+  addEventListener("keydown", (e) => {
+    if (!running) return;
+    if (
+      [
+        "Space",
+        "Tab",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+      ].includes(e.code)
+    )
+      e.preventDefault();
+    keys.add(e.code);
+    if (e.repeat) return;
+    if (/^Digit[1-3]$/.test(e.code)) equip(Number(e.code.at(-1)) - 1);
+    if (e.code === "Space") fire();
+    if (e.code === "KeyR") load();
+    if (e.code === "KeyE") interact();
+    if (e.code === "KeyQ") dropEcho();
+    if (e.code === "KeyM") $("radar").classList.toggle("expanded");
+    if (e.code === "KeyF") {
+      torch.visible = !torch.visible;
+      fx(400, 240, 0.07);
+    }
+    if (e.code === "Escape" || e.code === "KeyP") api.pause();
+  });
+  addEventListener("keyup", (e) => keys.delete(e.code));
+  addEventListener("blur", () => {
+    if (running) api.pause();
+  });
+  addEventListener("mousemove", (e) => {
+    if (running && (document.pointerLockElement || held || e.buttons === 2)) {
+      yaw -= e.movementX * 0.002 * settings.sensitivity;
+      pitch = clamp(
+        pitch - e.movementY * 0.002 * settings.sensitivity,
+        -1.27,
+        1.27,
+      );
+    }
+  });
+  addEventListener("mousedown", (e) => {
+    if (running && e.button === 2) aiming = true;
+    if (running && e.button === 0) {
+      held = true;
+      fire();
+      if (!document.pointerLockElement) lock();
+    }
+  });
+  addEventListener("mouseup", (e) => {
+    if (e.button === 0) held = false;
+    if (e.button === 2) aiming = false;
+  });
+  addEventListener("contextmenu", (e) => {
+    if (running) e.preventDefault();
+  });
+  addEventListener(
+    "wheel",
+    (e) => {
+      if (running) equip((slot + (e.deltaY > 0 ? 1 : 2)) % 3);
+    },
+    { passive: true },
+  );
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement) useLock = true;
+    else if (running && useLock) api.pause();
+  });
+  requestAnimationFrame(loop);
+}
