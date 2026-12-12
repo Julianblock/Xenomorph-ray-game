@@ -486,3 +486,24 @@ function spawnFoe(id, x, z, kind, delay = 0, saved = null) {
   foes.push(foe);
   if (id === cantorId) boss = foe;
 }
+function restoreEncounters() {
+  const saved = new Map((data.actors ?? []).map((a) => [a.id, a]));
+  mission.enemies.forEach(([x, z], i) => {
+    const heavy = data.level === 2 && i === 4;
+    spawnFoe(i, x, z, heavy ? "brute" : "echo", 0, saved.get(i));
+  });
+  if (data.encounterVersion) {
+    for (const a of saved.values()) {
+      if (a.id >= 20) spawnFoe(a.id, 0, 0, a.kind, a.delay, a);
+    }
+  } else {
+    // An earlier save can already have the first set of guards on deck.
+    if (defense >= 0 && !guardReady) {
+      siege[0].group.forEach(([x, z], i) =>
+        spawnFoe(20 + i, x, z, "echo", 0.6, saved.get(20 + i)),
+      );
+      wave = 1;
+    }
+    if (stage === 0 && !data.pos) breach(0);
+  }
+}
