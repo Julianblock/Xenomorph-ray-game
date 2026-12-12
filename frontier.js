@@ -40,7 +40,7 @@ const profiles = {
     haze: 0.005,
     sun: 0xffdcb3,
     power: 2.45,
-    angle: -1.05,
+    angle: -0.41,
     ambient: 0.49,
     exposure: 0.89,
   },
@@ -63,6 +63,15 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
   sky.colorSpace = T.SRGBColorSpace;
   scene.background = scene.environment = sky;
   scene.backgroundRotation.y = scene.environmentRotation.y = p.angle;
+  if (id === "ship" || id === "orbit") {
+    // Tilt toward the local nadir so the blue limb crosses the window line.
+    const tilt = new T.Quaternion().setFromAxisAngle(
+      new T.Vector3(-0.48, 0, -0.877).normalize(),
+      0.89,
+    );
+    scene.backgroundRotation.setFromQuaternion(tilt);
+    scene.environmentRotation.copy(scene.backgroundRotation);
+  }
   scene.backgroundIntensity = p.exposure;
   scene.environmentIntensity = id === "polar" ? 0.64 : 0.8;
   scene.fog.color.setHex(p.fog);
