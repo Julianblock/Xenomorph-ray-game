@@ -1,3 +1,4 @@
+import { weathered } from "./patina.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -14,6 +15,7 @@ export function fieldKit(slot) {
         metalness: i === 2 || i === 3 ? 0.05 : 0.69,
       }),
   );
+  materials.forEach((mat, i) => weathered(mat, i === 2));
   function add(shape, i, x, y, z, w, h, d) {
     const mesh = new T.Mesh(shape, materials[i]);
     mesh.position.set(x, y, z);
