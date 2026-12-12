@@ -80,3 +80,47 @@ function label(text, bg = "#102327", fg = "#9aeee0") {
   t.colorSpace = T.SRGBColorSpace;
   return new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
 }
+const alienTex = texture("resin");
+const carapace = new T.MeshPhysicalMaterial({
+  color: 0x9caeab,
+  map: alienTex,
+  bumpMap: alienTex,
+  bumpScale: 0.035,
+  roughness: 0.34,
+  metalness: 0.39,
+  clearcoat: 0.56,
+  clearcoatRoughness: 0.25,
+});
+const crown = new T.MeshPhysicalMaterial({
+  color: 0x33474c,
+  roughness: 0.21,
+  metalness: 0.4,
+  clearcoat: 0.8,
+});
+const tendon = new T.MeshStandardMaterial({
+  color: 0x708384,
+  map: alienTex,
+  bumpMap: alienTex,
+  bumpScale: 0.019,
+  roughness: 0.41,
+  metalness: 0.31,
+});
+function sinew(group, a, b, rx, rz, material) {
+  let d = b.clone().sub(a),
+    m = a.clone().add(b).multiplyScalar(0.5);
+  let o = part(group, ball, material, m.x, m.y, m.z, rx, d.length() * 0.56, rz);
+  o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  return o;
+}
+function curve(group, points, r, material) {
+  const geo = new T.TubeGeometry(
+    new T.CatmullRomCurve3(points),
+    Math.max(6, (points.length - 1) * 3),
+    r,
+    6,
+    false,
+  );
+  const mesh = new T.Mesh(geo, material);
+  group.add(mesh);
+  return mesh;
+}
