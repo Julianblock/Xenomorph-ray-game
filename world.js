@@ -1,3 +1,4 @@
+import { weathered } from "./patina.js";
 import { haze } from "./atmosphere.js";
 import { contact } from "./frontier-materials.js";
 import { resonator } from "./resonator.js";
@@ -31,6 +32,7 @@ const steel = metal(0x647272),
   shell = metal(0x24373b, 0.19, 0.74),
   bone = metal(0x818c83, 0.29, 0.59),
   rubber = metal(0x373d40, 0.8, 0.12);
+for (const mat of [dark, steel, rust, black, rubber]) weathered(mat);
 const wall = new T.MeshStandardMaterial({
   map: wallTex,
   bumpMap: wallTex,
@@ -81,7 +83,7 @@ function label(text, bg = "#102327", fg = "#9aeee0") {
   g.fillRect(0, 0, 512, 128);
   g.fillStyle = fg;
   g.font = "bold 54px monospace";
-  g.fillText(text, 18, 83);
+  g.fillText(text, 18, 83, 474);
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   return new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
@@ -169,7 +171,6 @@ function buildChorus(kind) {
       lump,
       curve,
       link,
-      cone,
       V,
       crown,
       carapace,
@@ -686,7 +687,7 @@ export function gunModel(index) {
     }
   }
   if (index === 1) {
-    const display = label("M 41", "#152525", "#e6b765");
+    const display = label("RAY / 07", "#152525", "#e6b765");
     part(g, rounded, display, -0.105, 0.1, 0.22, 0.097, 0.051, 0.015);
     for (let n = 0; n < 6; n++)
       part(g, rounded, black, 0, 0.147, -0.19 + n * 0.052, 0.16, 0.018, 0.016);
