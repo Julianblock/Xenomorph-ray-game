@@ -1,3 +1,5 @@
+import { makeRay } from "./operator.js";
+import { followCamera } from "./camera.js";
 import { impacts } from "./impact.js";
 import * as T from "three";
 import { buildWorld, alien, gunModel, disposeObjects, CELL } from "./world.js";
@@ -20,6 +22,10 @@ let models = [],
 let lift = 0,
   verticalSpeed = 0,
   landing = 0;
+let rayModel,
+  chase,
+  viewCam,
+  zoom = 0;
 let weaponScene,
   weaponCamera,
   aiming = false,
@@ -213,6 +219,9 @@ function init() {
       verticalSpeed = 6.8;
       fx(118, 184, 0.16, "triangle", 0.11);
     }
+    if (e.code === "KeyV") zoom = zoom ? 0 : 3.65;
+    if (e.code === "Minus" || e.code === "NumpadSubtract") adjustZoom(1);
+    if (e.code === "Equal" || e.code === "NumpadAdd") adjustZoom(-1);
     if (e.code === "KeyR") load();
     if (e.code === "KeyE") interact();
     if (e.code === "KeyQ") dropEcho();
@@ -255,10 +264,13 @@ function init() {
   addEventListener(
     "wheel",
     (e) => {
-      if (running)
-        equip((slot + Math.sign(e.deltaY) + guns.length) % guns.length);
+      if (!running) return;
+      e.preventDefault();
+      const direction = Math.sign(e.deltaY || e.deltaX);
+      if (e.shiftKey) adjustZoom(direction);
+      else if (direction) equip((slot + direction + guns.length) % guns.length);
     },
-    { passive: true },
+    { passive: false },
   );
   document.addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement) useLock = true;
@@ -266,8 +278,15 @@ function init() {
   });
   requestAnimationFrame(loop);
 }
+function adjustZoom(direction) {
+  if (!zoom && direction > 0) zoom = 2.5;
+  else if (zoom <= 1.6 && direction < 0) zoom = 0;
+  else zoom = clamp(zoom + direction * 0.55, 0, 5.8);
+}
 function releaseWorld() {
   if (!scene) return;
+  rayModel.root.removeFromParent();
+  disposeObjects(rayModel.root);
   disposeObjects(scene);
   for (const m of models) if (m) disposeObjects(m);
   models = [];
@@ -351,6 +370,12 @@ export function prepare(save, opts, callbacks) {
   hand = new T.Group();
   weaponCamera.add(hand);
   hand.position.set(0.31, -0.25, -0.52);
+  zoom = data.zoom ?? 0;
+  viewCam = cam;
+  chase = followCamera();
+  rayModel = makeRay();
+  rayModel.root.visible = false;
+  scene.add(rayModel.root);
   model = new T.Group();
   hand.add(model);
   equip(slot);
@@ -896,6 +921,7 @@ export function record() {
     hp: Math.max(1, Math.ceil(hp)),
     pos: [cam.position.x, 1.72, cam.position.z],
     yaw,
+    zoom,
     slot,
     mags: [...mags],
     stock: [...stock],
@@ -920,6 +946,7 @@ function equip(n) {
   slot = n;
   model = models[n] ?? (models[n] = gunModel(n));
   hand.add(model);
+  rayModel.equip(model);
   reload = 0;
   kick = 0.12;
   cool = 0.2;
@@ -1009,7 +1036,7 @@ function spark(where, color, size = 0.12) {
   effects.push({ mesh, life: 0.13, max: 0.13 });
 }
 function fire() {
-  if (cool > 0 || reload) return;
+  if (cool > 0 || reload || (zoom && keys.has("KeyC"))) return;
   if (!mags[slot]) {
     load();
     cool = 0.2;
@@ -1024,7 +1051,7 @@ function fire() {
   pulseSound(slot);
   if (slot === 5 && !mags[slot]) fx(1680, 1240, 0.46, "sine", 0.17);
   cam.updateMatrixWorld(true);
-  let origin = cam.position.clone(),
+  let origin = viewCam.position.clone(),
     start = cam.localToWorld(v(0.24 * (1 - aimBlend), -0.18, -0.85));
   let marked = false,
     downed = false;
@@ -1034,7 +1061,7 @@ function fire() {
         (Math.random() - 0.5) * g.spread * (1 - 0.45 * aimBlend),
         (Math.random() - 0.5) * g.spread * (1 - 0.45 * aimBlend),
       ),
-      cam,
+      viewCam,
     );
     let rd = ray.ray.direction,
       end = origin.clone().addScaledVector(rd, 65);
@@ -1048,7 +1075,12 @@ function fire() {
     }
     let hit = null;
     for (const a of foes) {
-      if (a.hp <= 0 || a.delay > 0) continue;
+      if (
+        a.hp <= 0 ||
+        a.delay > 0 ||
+        (viewCam !== cam && !sight(cam.position, a.root.position))
+      )
+        continue;
       for (const [height, radius] of [
         [1.32, 0.56],
         [1.97, 0.38],
@@ -1281,6 +1313,24 @@ function loop(now) {
     }
   }
   cam.rotation.z = hurt * 0.031 * Math.sin(clock * 48);
+  const front = zoom > 0 && keys.has("KeyC");
+  viewCam = chase.update(cam, zoom, aimBlend, front, dt, canStand);
+  rayModel.root.visible = viewCam !== cam;
+  $("aim").hidden = front;
+  if (rayModel.root.visible) {
+    rayModel.pose(
+      cam.position,
+      yaw,
+      pitch,
+      step,
+      f,
+      s,
+      lift,
+      kick,
+      Number(reload > 0),
+      moving && (keys.has("ShiftLeft") || keys.has("ShiftRight")),
+    );
+  }
   if (held || keys.has("KeyJ") || keys.has("ControlRight")) fire();
   debris.update(dt);
   flash.intensity = Math.max(0, flash.intensity - dt * 105);
@@ -1436,7 +1486,8 @@ function loop(now) {
     persist = 0;
     api.save(record());
   }
-  renderer.render(scene, cam);
+  renderer.render(scene, viewCam);
+  if (viewCam !== cam) return;
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(weaponScene, weaponCamera);
