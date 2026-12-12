@@ -378,17 +378,17 @@ function buildChorus(kind) {
   const tail = new T.Group();
   body.add(tail);
   let last = V(0, -0.19, -0.14);
-  for (let k = 1; k <= 15; k++) {
-    const f = k / 15,
+  for (let k = 1; k <= 23; k++) {
+    const f = k / 23,
       p = V(
-        Math.sin(f * 2.9) * 0.92,
-        -0.19 - 0.45 * Math.sin(f * Math.PI) + f * 0.78,
-        -0.14 - f * 1.89,
+        Math.sin(f * 2.62) * 1.57 + f * f * 0.41,
+        -0.19 - 0.76 * Math.sin(f * Math.PI) + f * 1.27,
+        -0.14 - 1.89 * Math.sin(f * 2.47),
       ),
       r = 0.111 * (1 - f * 0.8);
     link(tail, last, p, r, carapace);
     lump(tail, p.x, p.y, p.z, r * 1.06, r * 0.84, r * 0.74, tendon);
-    if (k % 2)
+    if (k > 3)
       link(
         tail,
         p,
@@ -402,7 +402,7 @@ function buildChorus(kind) {
   link(
     tail,
     last,
-    last.clone().add(V(-0.06, 0.19, -0.21)),
+    last.clone().add(V(-0.36, 0.24, 0.36)),
     0.081,
     carapace,
     cone,
@@ -424,29 +424,45 @@ export function alien(kind) {
   const root = rigs.get(kind).clone(),
     body = root.children[0];
   const head = root.getObjectByName("head"),
+    jaw = root.getObjectByName("jaw"),
     tail = root.getObjectByName("tail");
   const legs = [-1, 1].map((s) => root.getObjectByName("leg" + s));
   const arms = [-1, 1].map((s) => root.getObjectByName("arm" + s));
   const scale = { runner: 0.88, echo: 1, brute: 1.32, cantor: 1.58 }[kind];
   root.scale.setScalar(scale);
   function update(t, moving, lunge = 0, crouch = 0) {
-    body.position.y = 1.14 + Math.sin(t * 2) * 0.046 - crouch * 0.23;
-    body.rotation.x = moving * 0.15 + lunge * 0.39 + crouch * 0.14;
+    body.position.y =
+      1.142 +
+      Math.sin(t * 2) * (0.019 + moving * 0.029) -
+      crouch * 0.22 -
+      moving * 0.06;
+    body.rotation.x = 0.1 + moving * 0.138 + lunge * 0.31 + crouch * 0.18;
     body.rotation.z = Math.sin(t) * 0.055 * moving;
-    head.rotation.y = Math.sin(t * 0.52) * 0.21;
+    head.rotation.y = (0.12 + Math.sin(t * 0.57) * 0.38) * (1 - lunge);
+    head.rotation.z = Math.sin(t * 0.41) * 0.094;
+    if (jaw)
+      jaw.rotation.x =
+        0.034 + 0.07 * (1 + Math.sin(t * 1.96)) + crouch * 0.2 + lunge * 0.46;
     head.rotation.x = Math.sin(t * 0.7) * 0.05 - body.rotation.x * 0.65;
     legs.forEach(
       (l, i) =>
         (l.rotation.x =
-          Math.sin(t + i * Math.PI) * 0.53 * moving + lunge * 0.7),
+          -body.rotation.x * 0.8 +
+          Math.sin(t + i * Math.PI) * 0.55 * moving +
+          lunge * 0.65),
     );
     arms.forEach((a, i) => {
-      a.rotation.x = Math.sin(t + i * Math.PI) * -0.48 - lunge * 0.79;
+      a.rotation.x =
+        Math.sin(t + i * Math.PI) * (-0.18 - moving * 0.37) -
+        lunge * 0.87 -
+        moving * 0.21;
       a.rotation.z =
         Math.cos(t * 0.5 + i) * 0.12 +
         (i ? 1 : -1) * (lunge * 0.47 + crouch * 0.57);
     });
-    tail.rotation.y = 0.44 * Math.sin(t * 0.64);
+    tail.rotation.y = -0.121 + 0.324 * Math.sin(t * 0.64);
+    tail.rotation.x = -body.rotation.x + 0.121 * Math.cos(t * 0.52);
+    tail.rotation.z = 0.144 * Math.sin(t * 0.71) + 0.11 * lunge;
   }
   update(0, 0);
   return { root, update, scale };
