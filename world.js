@@ -411,3 +411,151 @@ export function alien(kind) {
   update(0, 0);
   return { root, update, scale };
 }
+export function gunModel(index) {
+  let g = new T.Group();
+  g.scale.setScalar(0.72);
+  g.rotation.y = 0.26;
+  const barrel = index === 0 ? 0.32 : index === 1 ? 0.65 : 0.54;
+  part(g, rounded, equipment, 0, 0, 0, 0.24, 0.24, barrel);
+  part(g, rounded, equipment, 0, 0.095, -0.05, 0.22, 0.09, barrel * 0.88);
+  part(g, rounded, rubber, 0, -0.16, 0.09, 0.14, 0.24, 0.14, -0.23);
+  for (let s of [-1, 1]) {
+    part(
+      g,
+      rounded,
+      index === 2 ? rust : black,
+      s * 0.124,
+      0.012,
+      -0.02,
+      0.022,
+      0.13,
+      barrel * 0.76,
+    );
+    for (let i = 0; i < 6; i++)
+      part(
+        g,
+        rounded,
+        steel,
+        s * 0.14,
+        0.025,
+        -barrel * 0.36 + i * barrel * 0.103,
+        0.017,
+        0.074,
+        0.02,
+      );
+    part(
+      g,
+      rounded,
+      index === 0 ? cyan : amber,
+      s * 0.14,
+      0.07,
+      0.058,
+      0.02,
+      0.018,
+      0.07,
+    );
+  }
+  part(
+    g,
+    tube,
+    black,
+    0,
+    0.03,
+    -barrel * 0.59,
+    0.071,
+    barrel * 0.38,
+    0.071,
+    Math.PI / 2,
+  );
+  part(
+    g,
+    tube,
+    steel,
+    0,
+    0.025,
+    -barrel * 0.81,
+    0.082,
+    0.085,
+    0.082,
+    Math.PI / 2,
+  );
+  if (index === 2)
+    part(g, tube, dark, 0, -0.09, -0.3, 0.08, 0.45, 0.08, Math.PI / 2);
+  if (index === 1) {
+    part(g, rounded, black, 0, -0.2, -0.03, 0.13, 0.25, 0.2, 0.12);
+    part(g, rounded, black, -0.052, 0.178, -0.01, 0.022, 0.082, 0.12);
+    part(g, rounded, black, 0.052, 0.178, -0.01, 0.022, 0.082, 0.12);
+    part(g, rounded, black, 0, 0.22, -0.01, 0.12, 0.022, 0.12);
+  }
+  part(g, rounded, cyan, 0, 0.17, -barrel * 0.43, 0.025, 0.032, 0.028);
+  part(g, ball, rubber, 0.07, -0.2, 0.16, 0.083, 0.11, 0.123);
+  if (index) {
+    part(
+      g,
+      rounded,
+      rubber,
+      -0.067,
+      -0.115,
+      -0.15,
+      0.155,
+      0.14,
+      0.23,
+      -0.15,
+      0,
+      -0.22,
+    );
+    for (let k = 0; k < 4; k++)
+      part(
+        g,
+        rounded,
+        black,
+        -0.129,
+        -0.075,
+        -0.242 + k * 0.051,
+        0.054,
+        0.098,
+        0.042,
+        0,
+        0,
+        -0.28,
+      );
+    part(g, rounded, dark, -0.07, -0.17, -0.065, 0.15, 0.16, 0.1, 0.42);
+  }
+  for (let s of [-1, 1]) {
+    for (let k = 0; k < 5; k++)
+      part(
+        g,
+        tube,
+        black,
+        s * 0.135,
+        0.045,
+        -barrel * 0.39 + k * barrel * 0.18,
+        0.012,
+        0.009,
+        0.012,
+        0,
+        0,
+        Math.PI / 2,
+      );
+    for (let k = 0; k < 4; k++) {
+      part(
+        g,
+        ball,
+        rubber,
+        s * 0.061,
+        -0.151 - k * 0.029,
+        0.13 - k * 0.004,
+        0.085,
+        0.024,
+        0.059,
+      );
+    }
+  }
+  if (index === 1) {
+    const display = label("M 41", "#152525", "#e6b765");
+    part(g, rounded, display, -0.105, 0.1, 0.22, 0.097, 0.051, 0.015);
+    for (let n = 0; n < 6; n++)
+      part(g, rounded, black, 0, 0.147, -0.19 + n * 0.052, 0.16, 0.018, 0.016);
+  }
+  return g;
+}
