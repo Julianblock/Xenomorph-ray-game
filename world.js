@@ -559,3 +559,289 @@ export function gunModel(index) {
   }
   return g;
 }
+export function buildWorld(scene, m, index) {
+  const batch = new Map(),
+    dummy = new T.Object3D();
+  function put(geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    const key = geo.uuid + mat.uuid;
+    if (!batch.has(key)) batch.set(key, { geo, mat, ms: [] });
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(rx, ry, rz);
+    dummy.scale.set(sx, sy, sz);
+    dummy.updateMatrix();
+    batch.get(key).ms.push(dummy.matrix.clone());
+  }
+  function strut(a, b, r, mat) {
+    const d = b.clone().sub(a),
+      mid = a.clone().add(b).multiplyScalar(0.5),
+      rot = new T.Euler().setFromQuaternion(
+        new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()),
+      );
+    put(tube, mat, mid.x, mid.y, mid.z, r, d.length(), r, rot.x, rot.y, rot.z);
+  }
+  function cable(a, b, sag) {
+    let last = a;
+    for (let n = 1; n <= 10; n++) {
+      let f = n / 10,
+        p = a.clone().lerp(b, f);
+      p.y -= Math.sin(Math.PI * f) * sag;
+      strut(last, p, 0.045, black);
+      last = p;
+    }
+  }
+  const box = (...args) => put(cube, ...args),
+    rod = (...args) => put(tube, ...args);
+  const sites = {},
+    lamps = [],
+    letters = "SABX",
+    indoors = index === 1;
+  let terrain = indoors ? 0x112427 : index === 2 ? 0x243139 : 0x1a3038;
+  scene.background = new T.Color(terrain);
+  scene.fog = new T.FogExp2(terrain, 0.026);
+  let hemi = new T.HemisphereLight(
+    indoors ? 0xa6dbcf : 0xc6e6ff,
+    0x383e3e,
+    1.05,
+  );
+  scene.add(hemi);
+  let moon = new T.DirectionalLight(0xb9e7ff, 2.1);
+  moon.position.set(-30, 50, -30);
+  scene.add(moon);
+  const warm = new T.DirectionalLight(0xf7a464, 0.8);
+  warm.position.set(30, 12, 40);
+  scene.add(warm);
+  for (let j = 0; j < m.map.length; j++)
+    for (let i = 0; i < m.map[j].length; i++) {
+      const ch = m.map[j][i],
+        x = i * CELL,
+        z = j * CELL,
+        k = i * 17 + j * 37;
+      if (ch === "#") {
+        const adjacent = [
+          [i - 1, j],
+          [i + 1, j],
+          [i, j - 1],
+          [i, j + 1],
+        ].some(([a, b]) => m.map[b]?.[a] && m.map[b][a] !== "#");
+        if (!adjacent) continue;
+        const h = indoors ? 4.9 : 4.6 + (k % 3) * 0.42;
+        box(
+          indoors && k % 3 === 0 ? carapace : wall,
+          x,
+          h / 2,
+          z,
+          4.99,
+          h,
+          4.99,
+        );
+        box(dark, x, 0.22, z, 5.07, 0.43, 5.07);
+        box(steel, x, h - 0.24, z, 5.07, 0.13, 5.07);
+        for (let s of [-1, 1]) {
+          box(dark, x + s * 2.35, h * 0.5, z, 0.17, h, 5.04);
+          box(dark, x, h * 0.5, z + s * 2.35, 5.04, h, 0.17);
+        }
+        if (!indoors) {
+          rod(rust, x, h + 0.14, z, 0.12, 4.96, 0.12, 0, 0, Math.PI / 2);
+          if (k % 6 === 0) {
+            rod(steel, x, h + 1, z, 1.1, 2, 1.1);
+            rod(dark, x, h + 2, z, 1.15, 0.15, 1.15);
+          }
+        }
+        continue;
+      }
+      box(floor, x, -0.14, z, 5, 0.27, 5);
+      if (indoors) {
+        box(wall, x, 4.95, z, 5, 0.3, 5);
+        box(dark, x, 4.52, z, 5, 0.33, 0.26);
+        for (let n = 0; n < 3; n++)
+          rod(
+            n % 2 ? rust : steel,
+            x - 1.6 + n * 0.32,
+            4.5,
+            z,
+            0.12,
+            5,
+            0.12,
+            Math.PI / 2,
+          );
+        if (k % 3 === 0) {
+          box(cyan, x, 4.36, z, 1.6, 0.05, 0.14);
+          box(black, x, 4.41, z, 1.9, 0.08, 0.27);
+        }
+      }
+      if (k % 9 === 0) {
+        box(dark, x, 0.016, z, 2.4, 0.014, 0.73);
+        for (let s = 0; s < 11; s++)
+          box(steel, x - 1.1 + s * 0.22, 0.028, z, 0.05, 0.022, 0.72);
+      }
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        if (m.map[j + dj]?.[i + di] !== "#") continue;
+        const xx = x + di * 2.38,
+          zz = z + dj * 2.38;
+        if (k % 2 === 0) {
+          box(black, xx, 2.97, zz, di ? 0.21 : 1.14, 0.34, dj ? 0.21 : 1.14);
+          lamps.push({
+            x: xx - di * 0.42,
+            y: 2.96,
+            z: zz - dj * 0.42,
+            color: k % 3 ? 0xffa44b : 0x8ee4ee,
+          });
+          box(
+            k % 3 ? amber : cyan,
+            xx - di * 0.13,
+            2.98,
+            zz - dj * 0.13,
+            di ? 0.08 : 0.89,
+            0.123,
+            dj ? 0.08 : 0.89,
+          );
+          box(
+            k % 3 ? rust : steel,
+            xx - di * 0.12,
+            0.022,
+            zz - dj * 0.12,
+            di ? 0.34 : 1.5,
+            0.03,
+            dj ? 0.34 : 1.5,
+          );
+        }
+        if (k % 3 === 0) {
+          rod(dark, xx - di * 0.13, 1.66, zz - dj * 0.13, 0.096, 3.33, 0.096);
+          for (let a = 0; a < 3; a++)
+            rod(
+              steel,
+              xx - di * 0.13,
+              0.38 + a,
+              zz - dj * 0.13,
+              0.12,
+              0.08,
+              0.12,
+            );
+        }
+      }
+      if (letters.includes(ch)) {
+        sites[ch] = V(x, 0, z);
+        if (ch !== "S") {
+          box(black, x, 0.08, z, 1.92, 0.15, 1.3);
+          box(dark, x, 0.68, z, 0.97, 1.25, 0.71);
+          box(steel, x, 1.38, z, 1.2, 0.22, 0.83);
+          const panel = label(ch === "X" ? "TRANSFER" : ch + " / LINK");
+          part(scene, cube, panel, x, 1.64, z, 1.28, 0.39, 0.69);
+          rod(ch === "X" ? amber : cyan, x, 2.18, z, 0.06, 0.59, 0.06);
+          for (let n = 0; n < 3; n++)
+            box(amber, x - 0.39 + n * 0.22, 1.51, z + 0.32, 0.11, 0.04, 0.07);
+        }
+      }
+    }
+  if (!indoors) {
+    // Guyed gantries, suspended power feeds and antenna above the flooded approach.
+    for (let n = 0; n < 4; n++) {
+      let x = 10 + n * 14,
+        z = 7 + (n % 2) * 13;
+      for (let side of [-1, 1]) {
+        box(steel, x, 6, z + side * 5, 0.22, 12, 0.22);
+        box(rust, x + 0.64, 6, z + side * 5, 0.18, 12, 0.18);
+        for (let y = 1; y < 12; y += 2)
+          strut(
+            V(x, y, z + side * 5),
+            V(x + 0.64, y + 1.4, z + side * 5),
+            0.05,
+            dark,
+          );
+      }
+      box(steel, x, 12, z, 0.25, 0.32, 10.5);
+      box(amber, x, 11.7, z, 0.4, 0.09, 1.3);
+      if (n < 3) {
+        let nextZ = 7 + ((n + 1) % 2) * 13;
+        for (let k = 0; k < 3; k++)
+          cable(
+            V(x, 12, z + k * 0.3),
+            V(x + 14, 12, nextZ + k * 0.3),
+            1.4 + k * 0.25,
+          );
+      }
+    }
+    let baseX = index === 2 ? 29 : 34,
+      baseZ = index === 2 ? 8 : 31;
+    for (let j = 0; j < 4; j++) {
+      let x = baseX + (j % 2 ? 3 : -3),
+        z = baseZ + (j < 2 ? 3 : -3);
+      strut(
+        V(x, 4, z),
+        V(baseX + (x - baseX) * 0.4, 16, baseZ + (z - baseZ) * 0.4),
+        0.24,
+        steel,
+      );
+      strut(
+        V(x, 6, z),
+        V(baseX - (x - baseX) * 0.6, 13, baseZ + (z - baseZ) * 0.6),
+        0.12,
+        rust,
+      );
+    }
+    const dish = new T.Group();
+    dish.position.set(baseX, 16, baseZ);
+    dish.rotation.set(0.75, 0.55, -0.35);
+    scene.add(dish);
+    const points = Array.from(
+      { length: 16 },
+      (_, i) => new T.Vector2(i * 0.42, (i * 0.42) ** 2 * 0.049),
+    );
+    const skin = new T.MeshStandardMaterial({
+      color: 0x99aab0,
+      map: wallTex,
+      side: T.DoubleSide,
+      roughness: 0.55,
+      metalness: 0.5,
+    });
+    const bowl = new T.Mesh(new T.LatheGeometry(points, 54), skin);
+    dish.add(bowl);
+    for (let n = 0; n < 20; n++) {
+      let ang = (n * Math.PI) / 10;
+      let end = V(Math.cos(ang) * 6.29, 1.96, Math.sin(ang) * 6.29);
+      link(dish, V(0, -0.14, 0), end, 0.058, steel);
+      if (n % 5 === 0) link(dish, end, V(0, 4.2, 0), 0.055, dark);
+    }
+    part(dish, tube, rust, 0, 4.18, 0, 0.23, 0.76, 0.23);
+  } else {
+    // The exchanger has insulated pressure vessels suspended between the galleries.
+    for (let n = 0; n < 5; n++) {
+      let x = 6 + n * 11,
+        z = 12 + (n % 2) * 15;
+      rod(dark, x, 3.82, z, 0.43, 7, 0.43, Math.PI / 2);
+      for (let j = -3; j <= 3; j++)
+        rod(steel, x, 3.82, z + j, 0.46, 0.09, 0.46, Math.PI / 2);
+      cable(V(x - 3, 4.6, z), V(x + 4, 4.6, z + 3), 0.95);
+    }
+  }
+  if (!indoors) {
+    for (let n = 0; n < 33; n++) {
+      const theta = n * 2.3999;
+      let x = 30 + Math.sin(theta) * (48 + (n % 5) * 3),
+        z = 22 + Math.cos(theta) * (47 + (n % 7) * 3),
+        h = 7 + ((n * 19) % 24);
+      box(dark, x, h / 2, z, 4 + (n % 4), h, 5);
+      rod(steel, x, h + 2, z, 0.45, 5, 0.45);
+      box(amber, x, h - 0.7, z + 2.52, 1.7, 0.21, 0.05);
+      for (let k = 3; k < h; k += 4) box(black, x, k, z, 6, 0.24, 6);
+      if (n % 4 === 0) {
+        rod(rust, x + 2, h * 0.6, z, 0.55, h * 1.2, 0.55);
+        rod(red, x, h + 4.5, z, 0.1, 0.2, 0.1);
+      }
+    }
+  }
+  for (const { geo, mat, ms } of batch.values()) {
+    const mesh = new T.InstancedMesh(geo, mat, ms.length);
+    ms.forEach((v, n) => mesh.setMatrixAt(n, v));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  return { lamps, sites, moon, baseFog: indoors ? 0.035 : 0.023, indoors };
+}
+
