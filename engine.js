@@ -774,3 +774,36 @@ function pursue(enemy, dt) {
   enemy.phase += dt * (moving ? enemy.speed * 2.6 : 2.4);
   enemy.update(enemy.phase, moving, Math.max(lunge, enemy.strike), crouch);
 }
+function dropEcho() {
+  if (decoyReady > 0) return;
+  cam.getWorldDirection(dir);
+  let p = cam.position.clone();
+  p.y = 0.2;
+  for (let i = 0; i < 18; i++) {
+    let x = p.x + dir.x * 0.48,
+      z = p.z + dir.z * 0.48;
+    if (!canStand(x, z, 0.15)) break;
+    p.x = x;
+    p.z = z;
+  }
+  placeEcho(p, 6.4);
+  decoyReady = 15;
+  decoyBeat = 0;
+  fx(980, 420, 0.24, "triangle");
+  say("ECHO LURE  //  Broadcasting a false roll call", 2.6);
+  for (const e of foes)
+    if (e.root.position.distanceTo(p) < 25) {
+      e.active = true;
+      e.nav = 0;
+    }
+}
+function placeEcho(p, remaining) {
+  if (!decoy) {
+    decoy = new T.Mesh(sphere, new T.MeshBasicMaterial({ color: 0x8cf7eb }));
+    decoy.scale.set(0.12, 0.08, 0.12);
+    scene.add(decoy);
+  }
+  decoy.position.copy(p);
+  decoy.visible = true;
+  decoyTimer = remaining;
+}
