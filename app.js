@@ -290,3 +290,53 @@ function intro(level, i = 0) {
     i === 1,
   );
 }
+function briefing() {
+  mode = "brief";
+  const m = missions[save.level];
+  try {
+    prepare(save, opts, callbacks);
+    live = true;
+    scout();
+  } catch (err) {
+    rendererError(err);
+    return;
+  }
+  dialog(
+    "RAY  /  " + m.zone,
+    m.name,
+    "Follow the amber route on your tracker. " +
+      (save.stage < 2 ? m.tasks[save.stage][1] : m.exit) +
+      ". WASD moves, the mouse aims, and E uses a console. Press Q to throw an echo lure and draw creatures away.",
+    [btn("Enter sector ↗", resume, true), btn("Command deck", home)],
+  );
+  overlay.className = "scout";
+}
+function rendererError(err) {
+  console.error(err);
+  mode = "error";
+  dialog(
+    "RENDERER OFFLINE",
+    "WebGL unavailable",
+    "This game requires WebGL 2. Open the game in a desktop browser with graphics acceleration enabled.",
+    [btn("Command deck", home, true)],
+  );
+}
+function launch() {
+  cancelFilm();
+  try {
+    prepare(save, opts, callbacks);
+    live = true;
+    resume();
+  } catch (err) {
+    rendererError(err);
+  }
+}
+function resume() {
+  cancelFilm();
+  mode = "playing";
+  overlay.hidden = true;
+  $("home").hidden = true;
+  volumeSet(opts.volume);
+  startSound();
+  play();
+}
