@@ -22,7 +22,7 @@ export function orbital(
   function tile(x, z, k) {
     box(floor, x, -0.155, z, 5, 0.3, 5);
     for (const side of [-1, 1]) {
-      box(dark, x, z === 0 ? 0 : 0.012, z + side * 1.99, 4.98, 0.035, 0.19);
+      box(dark, x, 0.012, z + side * 1.99, 4.98, 0.035, 0.19);
       box(
         k % 5 === 0 ? amber : steel,
         x,
@@ -54,7 +54,7 @@ export function orbital(
       box(k % 5 ? cyan : amber, x, 4.398, zz, 4.4, 0.055, 0.19);
       rod(steel, x, 4.46, z + side * 1.03, 0.081, 5, 0.081, 0, 0, Math.PI / 2);
       if (k % 4 === 0)
-        lamps.push({ x, y: 4.05, z: zz, color: k % 5 ? 0xc2efff : 0xff8736 });
+        lamps.push({ x, y: 4.33, z: zz, color: k % 5 ? 0xc2efff : 0xff8736 });
     }
     for (let n = 0; n < 9; n++)
       box(steel, x - 2.15 + n * 0.52, 4.75, z, 0.18, 0.17, 1.52);
@@ -114,12 +114,12 @@ export function orbital(
           beam(dark, 1.94 * s, 0.57 + n * 0.08, 0.24, 0.038, 0.076, 0.088);
       }
     }
-    if (k % 3 === 0)
+    if (k % 3 === 0 && !(ship && perimeter))
       lamps.push({
-        x: x - di * 0.45,
-        y: 1.55,
-        z: z - dj * 0.45,
-        color: k % 2 ? 0x7dbfff : 0xffb371,
+        x: x - di * (perimeter ? 0.03 : 0.16),
+        y: perimeter ? 1.17 : 2.51,
+        z: z - dj * (perimeter ? 0.03 : 0.16),
+        color: (perimeter ? k % 2 : k % 3) ? 0xffb371 : 0x7dbfff,
       });
   }
   function wall(x, z, k) {
