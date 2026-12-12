@@ -1,25 +1,8 @@
+import { dress } from "./rucksack.js";
 import { portrait } from "./portrait.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-function nameplate() {
-  const c = document.createElement("canvas");
-  c.width = 384;
-  c.height = 145;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#162128";
-  ctx.fillRect(0, 0, 384, 145);
-  ctx.strokeStyle = "#d3954a";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(5, 5, 374, 135);
-  ctx.font = "bold 109px monospace";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f3ead3";
-  ctx.fillText("R A Y", 192, 109);
-  const map = new T.CanvasTexture(c);
-  map.colorSpace = T.SRGBColorSpace;
-  return new T.MeshBasicMaterial({ map });
-}
 export function makeRay() {
   const root = new T.Group();
   const cube = new RoundedBoxGeometry(1, 1, 1, 3, 0.16);
@@ -148,17 +131,7 @@ export function makeRay() {
     box(elbow, boots, 0, -0.306, 0, 0.146, 0.145, 0.124);
     arms.push({ shoulder, elbow });
   }
-  box(body, boots, 0, 0.385, 0.213, 0.42, 0.522, 0.117);
-  box(body, pack, 0, 0.377, 0.282, 0.36, 0.465, 0.13);
-  box(body, fold, 0, 0.307, 0.354, 0.3, 0.194, 0.033);
-  box(body, nameplate(), 0, 0.51, 0.356, 0.302, 0.113, 0.025);
-  for (let i = 0; i < 4; i++)
-    box(body, boots, 0, 0.268 + i * 0.034, 0.371, 0.208, 0.014, 0.016);
-  for (const side of [-1, 1]) {
-    box(body, steel, side * 0.195, 0.386, 0.272, 0.04, 0.392, 0.094);
-    box(body, amber, side * 0.196, 0.416, 0.321, 0.041, 0.15, 0.017);
-    box(body, glow, side * 0.1, 0.174, 0.354, 0.086, 0.014, 0.015);
-  }
+  const charm = dress(body, box, oval, { fold, boots, steel, amber, glow });
   const mount = joint(body, 0.155, 0.406, -0.452);
   mount.scale.setScalar(0.76);
   const shadowCanvas = document.createElement("canvas");
@@ -206,6 +179,9 @@ export function makeRay() {
     hips.position.y = 0.91 - (moving ? 0.043 * Math.abs(Math.cos(stride)) : 0);
     body.rotation.x = -0.055 - (sprint ? 0.15 : 0) + pitch * 0.16;
     body.rotation.y = 0.073 * swing;
+    charm.rotation.x = -0.16 - 0.12 * lift - 0.09 * Math.abs(swing);
+    charm.rotation.z = swing * (sprint ? 0.55 : 0.25);
+    head.rotation.y = swing * 0.043;
     head.rotation.x = 0.055 + pitch * 0.48 + (sprint ? 0.135 : 0);
     legs.forEach(({ thigh, knee }, i) => {
       const phase = swing * (i ? 1 : -1);
