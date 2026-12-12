@@ -1,3 +1,4 @@
+import { skyDome } from "./sky.js";
 import * as T from "three";
 import { orbital } from "./orbital.js";
 import { wilderness } from "./wilderness.js";
@@ -61,7 +62,7 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
   const sky = new T.TextureLoader().load(window.ART[p.sky]);
   sky.mapping = T.EquirectangularReflectionMapping;
   sky.colorSpace = T.SRGBColorSpace;
-  scene.background = scene.environment = sky;
+  scene.environment = sky;
   scene.backgroundRotation.y = scene.environmentRotation.y = p.angle;
   if (id === "ship" || id === "orbit") {
     // Tilt toward the local nadir so the blue limb crosses the window line.
@@ -73,6 +74,7 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
     scene.environmentRotation.copy(scene.backgroundRotation);
   }
   scene.backgroundIntensity = p.exposure;
+  const skyTime = skyDome(scene, sky, id === "polar");
   scene.environmentIntensity = id === "polar" ? 0.64 : 0.8;
   scene.fog.color.setHex(p.fog);
   scene.fog.density = p.haze;
@@ -104,6 +106,7 @@ export function frontier(id, scene, moon, hemi, warm, tools) {
     }
   }
   function update(t) {
+    skyTime(t);
     debris.forEach((o, i) => {
       o.rotation.y = i + t * (0.035 + i * 0.002);
       o.position.y = 6 + (i % 8) * 1.51 + Math.sin(0.18 * t + i) * 0.82;
