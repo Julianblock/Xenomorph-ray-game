@@ -51,3 +51,32 @@ const glow = (c) => new T.MeshBasicMaterial({ color: c });
 const amber = glow(0xffad54),
   cyan = glow(0xa1f4e9),
   red = glow(0xfb7447);
+function part(parent, geo, mat, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+  let o = new T.Mesh(geo, mat);
+  o.position.set(x, y, z);
+  o.scale.set(sx, sy, sz);
+  o.rotation.set(rx, ry, rz);
+  parent.add(o);
+  return o;
+}
+function link(parent, a, b, r, mat, shape = tube) {
+  let d = b.clone().sub(a),
+    mid = a.clone().add(b).multiplyScalar(0.5);
+  let m = part(parent, shape, mat, mid.x, mid.y, mid.z, r, d.length(), r);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  return m;
+}
+function label(text, bg = "#102327", fg = "#9aeee0") {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 512, 128);
+  g.fillStyle = fg;
+  g.font = "bold 54px monospace";
+  g.fillText(text, 18, 83);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return new T.MeshBasicMaterial({ map: t, side: T.DoubleSide });
+}
