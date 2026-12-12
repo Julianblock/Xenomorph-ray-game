@@ -26,8 +26,16 @@ function chamber(side, long) {
 export function resonator(
   head,
   kind,
-  { lump, curve, link, cone, V, crown, carapace, tendon, black, bone, shell },
+  { lump, curve, link, V, crown, carapace, tendon, black, bone, shell },
 ) {
+  // A tapered profile gives the teeth a hooked point.
+  const tooth = new T.CylinderGeometry(0.014, 1, 1, 10, 8);
+  const p = tooth.attributes.position;
+  for (let n = 0; n < p.count; n++) {
+    const t = p.getY(n) + 0.5;
+    p.setZ(n, p.getZ(n) + 0.58 * Math.sin(t * Math.PI) - 0.47 * t * t);
+  }
+  tooth.computeVertexNormals();
   const jaw = new T.Group();
   jaw.name = "jaw";
   head.add(jaw);
@@ -37,6 +45,22 @@ export function resonator(
   lump(head, 0, -0.018, 0.416, 0.16, 0.065, 0.131, tendon);
   lump(jaw, 0, -0.113, 0.257, 0.146, 0.052, 0.195, carapace, 0.09);
   lump(jaw, 0, -0.085, 0.327, 0.104, 0.04, 0.104, shell);
+  lump(head, 0, -0.103, 0.316, 0.14, 0.097, 0.109, carapace);
+  for (let i = 0; i < 5; i++) {
+    const y = -0.034 - i * 0.029;
+    curve(
+      head,
+      [
+        V(-0.124, y, 0.39),
+        V(-0.062, y - 0.01, 0.42),
+        V(0, y, 0.428),
+        V(0.062, y - 0.01, 0.42),
+        V(0.124, y, 0.39),
+      ],
+      0.009,
+      shell,
+    );
+  }
   const length = kind === "runner" ? 1.41 : kind === "brute" ? 1.86 : 1.65;
   for (const s of [-1, 1]) {
     head.add(new T.Mesh(chamber(s, length), crown));
@@ -95,18 +119,50 @@ export function resonator(
       link(
         head,
         V(x, -0.041, z - 0.013),
-        V(x * 0.94, -(i === 4 ? 0.185 : 0.123 - 0.026 * f), z + 0.009),
-        0.0165,
+        V(
+          x * 0.94,
+          -(i === 4 ? 0.185 : 0.115 - 0.026 * f + Math.sin(i * 13.7) * 0.012),
+          z + 0.009,
+        ),
+        0.0145,
         bone,
-        cone,
+        tooth,
       );
       link(
         jaw,
         V(x, -0.126, z - 0.084),
         V(x * 0.91, -0.054 - (i === 3 ? -0.028 : 0), z - 0.066),
-        0.015,
+        0.013,
         bone,
-        cone,
+        tooth,
+      );
+    }
+    for (let j = 0; j < 5; j++) {
+      let x = s * (0.142 - j * 0.005),
+        z = 0.435 - j * 0.023;
+      curve(
+        head,
+        [
+          V(x, -0.044, z),
+          V(x * 1.11, -0.094, z + 0.022),
+          V(x * 0.89, -0.185, z - 0.023),
+        ],
+        0.008,
+        j % 2 ? shell : tendon,
+      );
+    }
+    for (let j = 0; j < 2; j++) {
+      const x = s * (0.121 - j * 0.023),
+        z = 0.48 + j * 0.016;
+      curve(
+        jaw,
+        [
+          V(x, -0.08, z - 0.087),
+          V(x * 0.96, -0.14, z - 0.058),
+          V(x * 0.81, -0.226 - j * 0.07, z - 0.066),
+        ],
+        0.0028,
+        bone,
       );
     }
     // Paired, backward-curving sensory tines under the hinges.
