@@ -848,3 +848,57 @@ export function halt() {
   if (document.pointerLockElement) document.exitPointerLock();
   $("hud").hidden = true;
 }
+export function record() {
+  return {
+    ...data,
+    stage,
+    defense,
+    guardReady,
+    encounterVersion: 1,
+    wave,
+    pulseWait,
+    pulse: pulse
+      ? { p: pulse.ring.position.toArray(), remaining: pulse.remaining }
+      : null,
+    lure:
+      decoyTimer > 0
+        ? { p: decoy.position.toArray(), remaining: decoyTimer }
+        : null,
+    clock,
+    nextStorm,
+    decoyReady,
+    torch: torch.visible,
+    actors: foes
+      .filter((a) => a.hp > 0)
+      .map((a) => ({
+        id: a.id,
+        kind: a.kind,
+        delay: a.delay,
+        fall: a.fall,
+        p: a.root.position.toArray(),
+        hp: a.hp,
+        active: a.active,
+        yaw: a.root.rotation.y,
+      })),
+    hp: Math.max(1, Math.ceil(hp)),
+    pos: cam.position.toArray(),
+    yaw,
+    slot,
+    mags: [...mags],
+    stock: [...stock],
+    killed: [...killed],
+    kits: [...seenKits],
+  };
+}
+export function fresh(level = 0) {
+  return {
+    level,
+    stage: 0,
+    hp: 100,
+    slot: 1,
+    mags: guns.map((g) => g.mag),
+    stock: [0, 144, 30],
+    killed: [],
+    kits: [],
+  };
+}
