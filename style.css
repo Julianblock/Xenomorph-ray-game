@@ -697,3 +697,73 @@ input {
   font: 24px Barlow;
   color: #f0efe3;
 }
+#bearing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(128px, 27vh, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -32deg,
+    transparent,
+    #ffb443 32deg,
+    transparent 64deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 87%,
+    #000 90%,
+    #000 95%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+#bearing.impact {
+  background: conic-gradient(
+    from -50deg,
+    transparent,
+    #ff5534 50deg,
+    transparent 100deg
+  );
+}
+#boss,
+#pulseAlert {
+  position: absolute;
+  text-align: center;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold 12px var(--mono);
+  letter-spacing: 0.18em;
+}
+#boss {
+  top: 24px;
+  color: #ffddc3;
+  width: min(30%, 400px);
+  padding: 7px 10px;
+  background: #160e0cca;
+}
+#vital {
+  background: linear-gradient(to right, #b74226, #ff8555);
+  margin-top: 7px;
+  height: 5px;
+  transform-origin: left;
+}
+#pulseAlert {
+  top: 29%;
+  background: #9e3019ef;
+  padding: 10px 20px;
+  color: white;
+}
+#pulseAlert:empty {
+  display: none;
+}
+@media (max-width: 930px) {
+  #boss {
+    top: 96px;
+    width: 42%;
+  }
+  #pulseAlert {
+    top: 33%;
+  }
+}
