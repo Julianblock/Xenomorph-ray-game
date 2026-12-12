@@ -17,6 +17,9 @@ const $ = (id) => document.getElementById(id),
   clamp = T.MathUtils.clamp;
 let models = [],
   debris;
+let lift = 0,
+  verticalSpeed = 0,
+  landing = 0;
 let weaponScene,
   weaponCamera,
   aiming = false,
@@ -205,7 +208,11 @@ function init() {
     keys.add(e.code);
     if (e.repeat) return;
     if (/^Digit[1-7]$/.test(e.code)) equip(Number(e.code.at(-1)) - 1);
-    if (e.code === "Space") fire();
+    if (e.code === "ControlRight" || e.code === "KeyJ") fire();
+    if (e.code === "Space" && lift === 0 && verticalSpeed === 0) {
+      verticalSpeed = 6.8;
+      fx(118, 184, 0.16, "triangle", 0.11);
+    }
     if (e.code === "KeyR") load();
     if (e.code === "KeyE") interact();
     if (e.code === "KeyQ") dropEcho();
@@ -323,6 +330,7 @@ export function prepare(save, opts, callbacks) {
   }
   yaw = data.yaw ?? -Math.PI / 2;
   pitch = 0;
+  verticalSpeed = lift = landing = 0;
   weaponScene = new T.Scene();
   weaponScene.environment = env;
   weaponScene.environmentIntensity = 1.2;
@@ -626,7 +634,7 @@ function tickPulse(dt) {
     if (pulse.remaining <= 0) {
       rumble();
       spark(ring.position, 0xff8643, 0.7);
-      if (trapped) injure(22, boss.root.position);
+      if (trapped && lift < 0.68) injure(22, boss.root.position);
     }
     scene.remove(ring);
     disposeObjects(ring);
@@ -886,7 +894,7 @@ export function record() {
         yaw: a.root.rotation.y,
       })),
     hp: Math.max(1, Math.ceil(hp)),
-    pos: cam.position.toArray(),
+    pos: [cam.position.x, 1.72, cam.position.z],
     yaw,
     slot,
     mags: [...mags],
@@ -1205,7 +1213,8 @@ function loop(now) {
     );
     step += speed * 2.6;
     let old = Math.floor((step - speed * 2.6) / Math.PI);
-    if (Math.floor(step / Math.PI) !== old) fx(81, 32, 0.09, "triangle", 0.14);
+    if (lift === 0 && Math.floor(step / Math.PI) !== old)
+      fx(81, 32, 0.09, "triangle", 0.14);
   }
   if ((ambientAge += dt) > 0.4) {
     ambientAge = 0;
@@ -1232,7 +1241,18 @@ function loop(now) {
     cam.fov = 71 - aimBlend * 17;
     cam.updateProjectionMatrix();
   }
-  cam.position.y = 1.72 + (moving ? Math.sin(step * 2) * 0.032 : 0);
+  if (lift > 0 || verticalSpeed > 0) {
+    lift = Math.max(0, lift + verticalSpeed * dt - 9.6 * dt * dt);
+    verticalSpeed -= 19.2 * dt;
+    if (!lift) {
+      verticalSpeed = 0;
+      landing = 0.095;
+      fx(107, 32, 0.21, "triangle", 0.26);
+    }
+  }
+  landing *= Math.exp(-dt * 12);
+  cam.position.y =
+    1.72 + lift - landing + (moving && !lift ? Math.sin(step * 2) * 0.032 : 0);
   kick = Math.max(0, kick - dt * 5);
   hand.position.set(
     0.28 * (1 - aimBlend) + Math.sin(step) * 0.009,
@@ -1261,7 +1281,7 @@ function loop(now) {
     }
   }
   cam.rotation.z = hurt * 0.031 * Math.sin(clock * 48);
-  if (held || keys.has("Space")) fire();
+  if (held || keys.has("KeyJ") || keys.has("ControlRight")) fire();
   debris.update(dt);
   flash.intensity = Math.max(0, flash.intensity - dt * 105);
   for (let i = effects.length - 1; i >= 0; i--) {
