@@ -653,3 +653,124 @@ function siegeTick(dt) {
     api.save(record());
   }
 }
+function pursue(enemy, dt) {
+  const pos = enemy.root.position;
+  if (enemy.delay > 0) {
+    enemy.delay = Math.max(0, enemy.delay - dt);
+    if (!enemy.delay) arrival(enemy);
+    else return;
+  }
+  const bait =
+    decoyTimer > 0 &&
+    decoy &&
+    enemy !== boss &&
+    pos.distanceTo(decoy.position) < 25;
+  const prey = bait ? decoy.position : cam.position;
+  const dx = prey.x - pos.x,
+    dz = prey.z - pos.z,
+    d = Math.hypot(dx, dz);
+  const visible = d < 27 && sight(pos, prey);
+  if (
+    !enemy.active &&
+    age > 1.2 &&
+    ((visible && d < 21 - storm * 7) || d < 7 || (cool > 0 && d < 18))
+  ) {
+    if (visible) screech(Math.sin(attackAngle(pos)));
+    enemy.active = true;
+  }
+  enemy.attack -= dt;
+  enemy.nav -= dt;
+  enemy.leapCooldown -= dt;
+  enemy.strike = Math.max(0, enemy.strike - dt * 3.4);
+  enemy.flinch = Math.max(0, enemy.flinch - dt);
+  let moving = 0,
+    lunge = 0,
+    crouch = 0;
+  if (enemy.fall > 0) {
+    enemy.fall = Math.max(0, enemy.fall - 8.8 * dt);
+    pos.y = enemy.fall;
+    crouch = 0.8;
+    if (!enemy.fall) clang(Math.sin(attackAngle(pos)));
+  } else if (enemy.rush) {
+    // Commit to the last observed location. A sidestep can dodge the leap.
+    const rush = enemy.rush;
+    rush.t += dt;
+    if (rush.t < 0) crouch = 1;
+    else {
+      const t = Math.min(1, rush.t / 0.46),
+        stride = (t - rush.progress) * rush.range;
+      rush.progress = t;
+      slide(pos, rush.x * stride, rush.z * stride);
+      lunge = Math.sin(t * Math.PI);
+      pos.y = 0.63 * lunge;
+      if (t === 1) {
+        pos.y = 0;
+        enemy.rush = null;
+        enemy.leapCooldown = 3.9;
+        enemy.attack = 1.1;
+        clang(Math.sin(attackAngle(pos)));
+        if (
+          !bait &&
+          pos.distanceTo(cam.position) < 2.62 &&
+          sight(pos, cam.position)
+        )
+          injure(enemy.damage + 5, pos);
+      }
+    }
+  } else if (enemy.active) {
+    if (enemy.nav <= 0) {
+      enemy.track = visible ? [] : path(pos, prey);
+      enemy.nav = 0.34;
+    }
+    const dest = visible ? prey : enemy.track[0];
+    if (dest) {
+      const angle = Math.atan2(dest.x - pos.x, dest.z - pos.z);
+      enemy.root.rotation.y = angle;
+      if (
+        visible &&
+        d > 3.4 &&
+        d < 7.9 &&
+        enemy.leapCooldown <= 0 &&
+        enemy !== boss &&
+        !enemy.flinch
+      ) {
+        enemy.rush = {
+          t: settings.difficulty === "nightmare" ? -0.34 : -0.55,
+          x: dx / d,
+          z: dz / d,
+          range: d - 1.25,
+          progress: 0,
+        };
+        warn(pos);
+        screech(Math.sin(attackAngle(pos)));
+      } else if (d > 1.38 && !enemy.flinch) {
+        let speed =
+          enemy.speed *
+          { story: 0.63, standard: 1, nightmare: 1.23 }[settings.difficulty];
+        if (enemy === boss && enemy.hp < 230) speed *= 1.65;
+        const stride = dt * speed;
+        let vx = Math.sin(angle),
+          vz = Math.cos(angle);
+        // Keep the pack spread out when several follow the same passage.
+        for (const other of foes) {
+          if (other === enemy || other.hp <= 0 || other.delay > 0) continue;
+          const p = other.root.position,
+            gap = Math.hypot(pos.x - p.x, pos.z - p.z);
+          if (gap < 1.48) {
+            vx += (pos.x - p.x) * (1.48 - gap);
+            vz += (pos.z - p.z) * (1.48 - gap);
+          }
+        }
+        slide(pos, vx * stride, vz * stride);
+        moving = 1;
+      }
+    }
+    if (!bait && visible && d < 1.95 && enemy.attack <= 0 && age >= 2.45) {
+      enemy.strike = 1;
+      enemy.attack = 1.21;
+      injure(enemy.damage, pos);
+    }
+  }
+  enemy.phase += dt * (moving ? enemy.speed * 2.6 : 2.4);
+  enemy.update(enemy.phase, moving, Math.max(lunge, enemy.strike), crouch);
+}
