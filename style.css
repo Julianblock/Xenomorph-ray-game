@@ -364,3 +364,6 @@ select {
 input {
   accent-color: var(--amber);
 }
+#view,
+#view canvas,
+#hud,
