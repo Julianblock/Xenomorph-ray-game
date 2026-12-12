@@ -507,3 +507,39 @@ function restoreEncounters() {
     if (stage === 0 && !data.pos) breach(0);
   }
 }
+function breach(link) {
+  const group = breaches[data.level][link];
+  let count = group.length;
+  if (settings.difficulty === "story") count = 1;
+  else if (!link && settings.difficulty === "standard") count--;
+  for (let i = 0; i < count; i++) {
+    const [x, z] = group[i];
+    const kind =
+      i === 1 && data.level === 2 ? "brute" : i % 2 ? "echo" : "runner";
+    spawnFoe(
+      100 + 10 * link + i,
+      x,
+      z,
+      kind,
+      link ? 1.25 + i * 1.6 : 1.6 + 2.1 * i,
+    );
+  }
+}
+function launchWave() {
+  const group = siege[wave].group;
+  const count =
+    settings.difficulty === "story"
+      ? 1
+      : settings.difficulty === "nightmare"
+        ? 3
+        : 2;
+  for (let i = 0; i < count; i++) {
+    const [x, z] = group[i],
+      id = 20 + wave * 3 + i;
+    const kind = id === cantorId ? "cantor" : i === 0 ? "echo" : "runner";
+    spawnFoe(id, x, z, kind, 0.35 + i * 1.15);
+  }
+  wave++;
+  lightning = 1;
+  thunder = 0.42;
+}
