@@ -247,3 +247,46 @@ document.querySelector(".operator").onclick = () => showTab("locker");
 document
   .querySelectorAll("nav button")
   .forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+function film(art, k, title, copy, id, onward, last = false) {
+  cancelFilm();
+  mode = "film";
+  overlay.hidden = false;
+  overlay.className = "scene";
+  overlay.innerHTML =
+    '<div class="film" style="background-image:var(--' +
+    art +
+    ')"></div><div class="sceneCopy"><div class="kicker"></div><h3></h3><p></p><div class="buttons"></div></div><div class="progress"></div>';
+  overlay.querySelector(".kicker").textContent = k;
+  overlay.querySelector("h3").textContent = title;
+  overlay.querySelector("p").textContent = copy;
+  overlay
+    .querySelector(".buttons")
+    .append(btn(last ? "Continue ↗" : "Next shot →", onward));
+  let delay = Math.max(8800, copy.split(" ").length * 410 + 1600);
+  overlay.querySelector(".progress").style.animationDuration = delay + "ms";
+  if (id === "0i1") {
+    const portrait = document.createElement("aside");
+    portrait.className = "flightID";
+    portrait.innerHTML =
+      '<img src="' +
+      window.ART.ray +
+      '" alt="Ray"><span>SKIFF R-07<br><b>RAY</b><br>SALVAGE LEAD</span>';
+    overlay.append(portrait);
+  }
+  sceneStep = onward;
+  timer = setTimeout(onward, delay);
+  voice(id);
+}
+function intro(level, i = 0) {
+  let m = missions[level],
+    entry = m.intro[i];
+  film(
+    i === 1 && level === 2 ? "station" : m.art,
+    "TRANSMISSION 0" + (level + 1) + "  /  " + (i + 1) + " OF 2",
+    entry[0],
+    entry[1],
+    level + "i" + i,
+    () => (i === 0 ? intro(level, 1) : briefing()),
+    i === 1,
+  );
+}
