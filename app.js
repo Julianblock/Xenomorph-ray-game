@@ -1,0 +1,49 @@
+import { guns, missions, endings } from "./campaign.js";
+import { prepare, scout, play, halt, record, fresh } from "./engine.js";
+import { startSound, volumeSet, quiet, fx } from "./sound.js";
+const $ = (id) => document.getElementById(id),
+  SAVE = "blackrain.campaign.1",
+  OPT = "blackrain.options.1",
+  ARCH = "blackrain.archive.1";
+function get(k, d) {
+  try {
+    return JSON.parse(localStorage.getItem(k)) ?? d;
+  } catch {
+    return d;
+  }
+}
+let disk = true;
+function put(k, v) {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+    return true;
+  } catch {
+    disk = false;
+    return false;
+  }
+}
+let save = get(SAVE, null),
+  archive = get(ARCH, { unlocked: 0, endings: [] }),
+  opts = {
+    difficulty: "standard",
+    volume: 0.65,
+    sensitivity: 1,
+    flashes: true,
+    quality: "high",
+    ...get(OPT, {}),
+  };
+if (save && (!missions[save.level] || !Array.isArray(save.mags))) save = null;
+let overlay = $("overlay"),
+  narrator = null,
+  timer = null,
+  mode = "home",
+  tab = "campaign",
+  sceneStep,
+  live = false;
+for (const [name, img] of Object.entries(window.ART))
+  document.documentElement.style.setProperty("--" + name, "url(" + img + ")");
+document.querySelector(".ray").src = window.ART.ray;
+function commit(s) {
+  save = s ? { ...s, savedAt: Date.now() } : null;
+  put(SAVE, save);
+}
