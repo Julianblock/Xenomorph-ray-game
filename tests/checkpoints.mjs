@@ -50,7 +50,7 @@ async function hold(code, ms) {
   await p.keyboard.up(code);
 }
 await seed({});
-await hold("Space", 1800);
+await hold("KeyJ", 1800);
 await p.keyboard.press("KeyR");
 await p.waitForTimeout(2300);
 await p.keyboard.press("KeyQ");
@@ -62,6 +62,8 @@ console.log("combat + reload", s);
 assert(s.killed.includes(0));
 assert.equal(s.mags[1], 36);
 assert(s.stock[1] < 144);
+assert.equal(s.mags.length, 7);
+assert(s.stock[6] > 0);
 await p.reload();
 await p.getByText("Resume campaign").click();
 await p.getByText("Enter sector ↗").click();
