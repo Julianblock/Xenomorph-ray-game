@@ -111,14 +111,25 @@ function canStand(x, z, r = 0.32) {
   );
 }
 function slide(o, dx, dz) {
-  const free = (x, z) =>
-    canStand(x, z) &&
-    !["A", "B", "X"].some((key) => {
-      const p = world.sites[key];
-      return Math.abs(x - p.x) < 0.86 && Math.abs(z - p.z) < 0.64;
-    });
-  if (free(o.x + dx, o.z)) o.x += dx;
-  if (free(o.x, o.z + dz)) o.z += dz;
+  // A route can cross the console cell after its link is restored.
+  // If movement hits the box head-on, spend that step going around it.
+  for (const key of ["A", "B", "X"]) {
+    const p = world.sites[key],
+      x = o.x - p.x,
+      z = o.z - p.z;
+    if (Math.abs(x + dx) >= 0.86 || Math.abs(z + dz) >= 0.64) continue;
+    const stride = Math.hypot(dx, dz);
+    if (Math.abs(x) >= 0.86) {
+      dz = (Math.sign(z) || 1) * stride;
+      dx = 0;
+    } else {
+      dx = (Math.sign(x) || 1) * stride;
+      dz = 0;
+    }
+    break;
+  }
+  if (canStand(o.x + dx, o.z)) o.x += dx;
+  if (canStand(o.x, o.z + dz)) o.z += dz;
 }
 function path(from, to) {
   const [sx, sz] = cell(from),
