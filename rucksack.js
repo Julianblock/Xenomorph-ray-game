@@ -61,7 +61,7 @@ export function dress(body, box, oval, materials) {
   body.add(plaque);
   const chest = plaque.clone();
   chest.scale.setScalar(0.88);
-  chest.position.set(0, 0.505, -0.249);
+  chest.position.set(0, 0.505, -0.263);
   chest.rotation.set(0, Math.PI, 0);
   body.add(chest);
   for (const s of [-1, 1]) {
