@@ -83,3 +83,34 @@ for (const label of ["Short •", "Short •", "Short •", "Long ━", "Long �
 assert(await p.locator("#hud").isVisible());
 assert.match(await p.locator("#obj").innerText(), /Cycle the mast airlock/);
 console.log("acoustic puzzle passed");
+await seed({
+  level: 2,
+  stage: 2,
+  guardReady: true,
+  defense: 0,
+  pos: [60, 1.72, 40],
+});
+await p.keyboard.press("KeyE");
+await p.getByText("Open distress call", { exact: true }).click();
+await p.getByText("Continue ↗").click();
+assert(await p.getByText("Shift complete", { exact: true }).isVisible());
+assert.equal(
+  await p.evaluate(
+    () => JSON.parse(localStorage.getItem("blackrain.archive.1")).endings[0],
+  ),
+  "open",
+);
+await p.getByText("Replay transmission").click();
+await p.getByText("Send tight beam").click();
+await p.getByText("Continue ↗").click();
+assert.match(await p.locator("#overlay").innerText(), /2 of 2/);
+await p.getByText("Command deck", { exact: true }).click();
+await p.locator(".chapter").nth(1).click();
+await p.getByText("Replay sector ↗").click();
+await p.getByText("Next shot →").click();
+await p.getByText("Continue ↗").click();
+await p.getByText("Enter sector ↗").click();
+assert.match(await p.locator("#obj").innerText(), /Cold Storage/i);
+assert.deepEqual(errors, []);
+console.log("open ending and browser errors passed");
+await b.close();
