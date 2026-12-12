@@ -371,3 +371,43 @@ function buildChorus(kind) {
   combine(root);
   return root;
 }
+// Cache the four articulated rigs. Clones animate independently and share buffers.
+const rigs = new Map();
+export function alien(kind) {
+  if (!rigs.has(kind)) {
+    const rig = buildChorus(kind);
+    rig.traverse((part) => {
+      if (part.isMesh) sharedGeometry.add(part.geometry);
+    });
+    rigs.set(kind, rig);
+  }
+  const root = rigs.get(kind).clone(),
+    body = root.children[0];
+  const head = root.getObjectByName("head"),
+    tail = root.getObjectByName("tail");
+  const legs = [-1, 1].map((s) => root.getObjectByName("leg" + s));
+  const arms = [-1, 1].map((s) => root.getObjectByName("arm" + s));
+  const scale = { runner: 0.88, echo: 1, brute: 1.32, cantor: 1.58 }[kind];
+  root.scale.setScalar(scale);
+  function update(t, moving, lunge = 0, crouch = 0) {
+    body.position.y = 1.14 + Math.sin(t * 2) * 0.046 - crouch * 0.23;
+    body.rotation.x = moving * 0.15 + lunge * 0.39 + crouch * 0.14;
+    body.rotation.z = Math.sin(t) * 0.055 * moving;
+    head.rotation.y = Math.sin(t * 0.52) * 0.21;
+    head.rotation.x = Math.sin(t * 0.7) * 0.05 - body.rotation.x * 0.65;
+    legs.forEach(
+      (l, i) =>
+        (l.rotation.x =
+          Math.sin(t + i * Math.PI) * 0.53 * moving + lunge * 0.7),
+    );
+    arms.forEach((a, i) => {
+      a.rotation.x = Math.sin(t + i * Math.PI) * -0.48 - lunge * 0.79;
+      a.rotation.z =
+        Math.cos(t * 0.5 + i) * 0.12 +
+        (i ? 1 : -1) * (lunge * 0.47 + crouch * 0.57);
+    });
+    tail.rotation.y = 0.44 * Math.sin(t * 0.64);
+  }
+  update(0, 0);
+  return { root, update, scale };
+}
