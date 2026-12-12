@@ -11,14 +11,14 @@ export function followCamera() {
     const origin = eyes.position;
     const yaw = eyes.rotation.y + (front ? Math.PI : 0);
     const pitch = T.MathUtils.clamp(eyes.rotation.x, -0.79, 0.81);
-    const range = zoom * (1 - 0.48 * aim);
+    const range = front ? Math.max(1.25, zoom * 0.42) : zoom * (1 - 0.48 * aim);
     distance += (range - distance) * (1 - Math.exp(-dt * 13));
     if (distance < 0.16) return eyes;
     const lateral = front ? 0 : Math.min(distance * 0.35, 0.91);
     const depth = distance * Math.cos(pitch);
     desired.set(
       Math.sin(yaw) * depth + Math.cos(yaw) * lateral,
-      0.24 + distance * (0.152 - Math.sin(pitch)),
+      front ? 0.09 : 0.24 + distance * (0.152 - Math.sin(pitch)),
       Math.cos(yaw) * depth - Math.sin(yaw) * lateral,
     );
     const count = Math.ceil(desired.length() / 0.115);
@@ -31,7 +31,7 @@ export function followCamera() {
     }
     if (distance * fraction < 0.78) return eyes;
     camera.position.copy(origin).addScaledVector(desired, fraction);
-    if (front) focus.set(origin.x, origin.y - 0.57, origin.z);
+    if (front) focus.set(origin.x, origin.y - 0.134, origin.z);
     else {
       eyes.getWorldDirection(focus);
       focus.multiplyScalar(9).add(origin);
@@ -44,7 +44,7 @@ export function followCamera() {
       0,
       1,
     );
-    camera.fov = eyes.fov + constrained * 24 * (1 - aim);
+    camera.fov = front ? 37 : eyes.fov + constrained * 24 * (1 - aim);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return camera;
