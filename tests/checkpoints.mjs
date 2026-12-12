@@ -49,3 +49,21 @@ async function hold(code, ms) {
   await p.waitForTimeout(ms);
   await p.keyboard.up(code);
 }
+await seed({});
+await hold("Space", 1800);
+await p.keyboard.press("KeyR");
+await p.waitForTimeout(2300);
+await p.keyboard.press("KeyQ");
+await p.waitForTimeout(100);
+assert.match(await p.locator("#comms").innerText(), /ECHO LURE/);
+await p.keyboard.press("KeyP");
+let s = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+console.log("combat + reload", s);
+assert(s.killed.includes(0));
+assert.equal(s.mags[1], 36);
+assert(s.stock[1] < 144);
+await p.reload();
+await p.getByText("Resume campaign").click();
+await p.getByText("Enter sector ↗").click();
+await p.waitForTimeout(350);
+assert.match(await p.locator("#weapon").innerText(), /36/);
