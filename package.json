@@ -4,7 +4,7 @@
   "description": "An offline WebGL science-fiction horror campaign for Ray.",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/checkpoints.mjs"
+    "test": "node --test --test-concurrency=1 tests/*.mjs"
   },
   "type": "module",
   "dependencies": {
