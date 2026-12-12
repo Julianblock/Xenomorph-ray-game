@@ -415,3 +415,56 @@ function decoder(solved) {
   );
   listen();
 }
+const callbacks = {
+  save: commit,
+  voice,
+  decode: decoder,
+  pause() {
+    if (mode !== "playing") return;
+    halt();
+    quiet();
+    mode = "paused";
+    commit(record());
+    dialog(
+      "FLIGHT RECORDER  /  " + (disk ? "SAVED" : "SESSION ONLY"),
+      "On standby",
+      "WASD move · Shift sprint · E use · Q echo lure · F torch · M tracker · R reload · 1–3 switch weapons. Follow the amber tracker route to your objective.",
+      [btn("Resume ↗", resume, true), btn("Command deck", home)],
+    );
+  },
+  dead() {
+    halt();
+    mode = "dead";
+    fx(95, 22, 0.8, "sawtooth");
+    dialog(
+      "SUIT TELEMETRY LOST",
+      "Signal lost",
+      "The recorder retained your last checkpoint. Ray can pick up the signal there.",
+      [btn("Retry checkpoint ↗", launch, true), btn("Command deck", home)],
+    );
+  },
+  next(level) {
+    halt();
+    live = false;
+    archive.unlocked = Math.max(archive.unlocked, level);
+    put(ARCH, archive);
+    commit(fresh(level));
+    intro(level);
+  },
+  choice() {
+    if (live) {
+      halt();
+      commit(record());
+    }
+    mode = "choice";
+    dialog(
+      "MAST CONTROL / ONE TRANSMISSION",
+      "Choose a channel",
+      "The tight beam conceals the shelter coordinates. An open call reaches every tug and carries the lost shift’s last recording. Ray has enough power for one.",
+      [
+        btn("Send tight beam", () => finish("beam"), true),
+        btn("Open distress call", () => finish("open")),
+      ],
+    );
+  },
+};
