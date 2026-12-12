@@ -119,23 +119,58 @@ export const sectors = [
   },
 ];
 export const terrains = {
+  orbit: {
+    name: "High orbit",
+    weather: "Orbital EVA",
+    detail: "Open trusses above the planet",
+    art: "orbit",
+  },
+  ship: {
+    name: "Starship Helix",
+    weather: "Pressurized",
+    detail: "Observation decks and transit bays",
+    art: "hull",
+  },
+  comet: {
+    name: "Riven comet",
+    weather: "Sublimation",
+    detail: "Floating ice and reduced gravity",
+    art: "comet",
+  },
+  polar: {
+    name: "Boreas",
+    weather: "Whiteout",
+    detail: "Deep snow and aurora-lit mountains",
+    art: "whiteout",
+  },
+  ruins: {
+    name: "Valley of Echoes",
+    weather: "Cold mist",
+    detail: "Monoliths above a volcanic wetland",
+    art: "valley",
+  },
+
   deck: {
     name: "Storm deck",
+    art: "station",
     weather: "Squall",
     detail: "Steel grating and wind-driven rain",
   },
   frost: {
     name: "Ice shelf",
+    art: "powder",
     weather: "Blizzard",
     detail: "Snowdrifts and glacial ridges",
   },
   ash: {
     name: "Ash canyon",
+    art: "nucleus",
     weather: "Ashfall",
     detail: "Basalt outcrops and drifting embers",
   },
   tunnels: {
     name: "Service tunnels",
+    art: "bulkhead",
     weather: "Condensate",
     detail: "Covered galleries and leaking pipes",
   },
