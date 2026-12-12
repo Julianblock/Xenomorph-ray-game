@@ -902,3 +902,18 @@ export function fresh(level = 0) {
     kits: [],
   };
 }
+function equip(n) {
+  if (model) hand.remove(model);
+  slot = n;
+  model = models[n] ?? (models[n] = gunModel(n));
+  hand.add(model);
+  reload = 0;
+  kick = 0.12;
+  cool = 0.2;
+}
+function load() {
+  if (reload || mags[slot] === guns[slot].mag || (slot > 0 && !stock[slot]))
+    return;
+  reload = guns[slot].reload;
+  fx(160, 390, 0.12, "triangle");
+}
