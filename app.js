@@ -468,3 +468,58 @@ const callbacks = {
     );
   },
 };
+function finish(id) {
+  archive.lastTransmission = save;
+  archive.endings = [...new Set([...archive.endings, id])];
+  put(ARCH, archive);
+  commit(null);
+  live = false;
+  let e = endings[id];
+  film(
+    "tape",
+    "FINAL RECORDING / " + (id === "beam" ? "PRIVATE CHANNEL" : "ALL STATIONS"),
+    e[0],
+    e[1],
+    id,
+    () => {
+      mode = "done";
+      dialog(
+        "KEPLER SALVAGE DIVISION",
+        "Shift complete",
+        "Recovered by Ray, operator R-07. Three sectors cleared. " +
+          archive.endings.length +
+          " of 2 final transmissions recorded.",
+        [
+          btn("Command deck", home, true),
+          btn("Replay transmission", () => {
+            commit(archive.lastTransmission);
+            callbacks.choice();
+          }),
+        ],
+      );
+    },
+    true,
+  );
+}
+$("deploy").onclick = () => {
+  startSound();
+  volumeSet(opts.volume);
+  $("home").hidden = true;
+  if (save) {
+    briefing();
+  } else {
+    commit(fresh());
+    intro(0);
+  }
+};
+addEventListener("keydown", (e) => {
+  if (
+    mode === "film" &&
+    ["Space", "Enter", "Escape"].includes(e.code) &&
+    e.target.tagName !== "BUTTON"
+  ) {
+    e.preventDefault();
+    sceneStep?.();
+  }
+});
+home();
