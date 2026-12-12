@@ -43,7 +43,7 @@ export function freePlay(panel, checkpoints, enter, initialLevel) {
   let level = initialLevel ?? newest?.level ?? 0,
     terrain = newest?.terrain ?? nativeTerrain[level];
   panel.innerHTML =
-    '<div class="kicker">RAY / INDEPENDENT MISSIONS</div><h3>Free play</h3><div class="chooser"><div class="maplist"></div><div class="plan"><canvas width="408" height="236" aria-label="Sector floor plan"></canvas><p></p></div><div class="biomes"></div></div><div class="sortie"><div class="buttons"></div><small>Separate checkpoint per map and terrain</small></div>';
+    '<div class="kicker">RAY / INDEPENDENT MISSIONS</div><h3>Free play</h3><div class="chooser"><div class="maplist"></div><div class="plan"><div class="conditions"></div><canvas width="408" height="236" aria-label="Sector floor plan"></canvas><p></p></div><div class="biomes"></div></div><div class="sortie"><div class="buttons"></div><small>Separate checkpoint per map and terrain</small></div>';
   const plans = panel.querySelector(".maplist"),
     biomes = panel.querySelector(".biomes"),
     preview = panel.querySelector(".plan");
@@ -62,13 +62,15 @@ export function freePlay(panel, checkpoints, enter, initialLevel) {
       }),
     ),
   );
-  for (const [id, t] of Object.entries(terrains))
-    biomes.append(
-      option(t.name, t.detail, () => {
-        terrain = id;
-        refresh();
-      }),
-    );
+  for (const [id, t] of Object.entries(terrains)) {
+    const card = option(t.name, t.detail, () => {
+      terrain = id;
+      refresh();
+    });
+    card.style.setProperty("--terrain-thumb", "var(--" + t.art + ")");
+    card.title = t.detail;
+    biomes.append(card);
+  }
   function refresh() {
     const selected = sectors[level];
     [...plans.children].forEach((b, i) =>
@@ -77,6 +79,9 @@ export function freePlay(panel, checkpoints, enter, initialLevel) {
     [...biomes.children].forEach((b, i) =>
       b.setAttribute("aria-pressed", Object.keys(terrains)[i] === terrain),
     );
+    const t = terrains[terrain];
+    preview.querySelector(".conditions").innerHTML =
+      "<b>" + t.weather + "</b><small>" + t.detail + "</small>";
     drawMap(preview.querySelector("canvas"), selected.map);
     preview.querySelector("p").textContent =
       selected.tasks[0][1] +
