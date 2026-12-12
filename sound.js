@@ -111,3 +111,13 @@ export function screech(pan, low = false) {
   noise(3200, 460, 0.37, 0.32, pan, 0.23);
   fx(low ? 115 : 231, 44, 0.69, "sawtooth", 0.095);
 }
+export function clang(pan) {
+  noise(1100, 144, 0.44, 0.65, pan);
+  noise(2100, 1000, 0.42, 0.24, pan, 0.075, 6);
+  fx(122, 44, 0.38, "triangle", 0.25);
+}
+export function rumble() {
+  noise(540, 67, 2.35, 1.05, 0, 0, 0.7);
+  noise(220, 63, 1.75, 0.7, 0.55, 0.41, 0.6);
+  fx(82, 24, 1.3, "triangle", 0.25);
+}
