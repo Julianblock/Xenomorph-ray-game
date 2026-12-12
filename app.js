@@ -1,3 +1,4 @@
+import { shortcutList } from "./controls.js";
 import { guns, missions, endings } from "./campaign.js";
 import { prepare, scout, play, halt, record, fresh } from "./engine.js";
 import { startSound, volumeSet, quiet, fx } from "./sound.js";
@@ -221,11 +222,11 @@ function showTab(t) {
             " ROUND CAPACITY</small></article>",
         )
         .join("") +
-      "</div><p>All three weapons deploy with Ray. Switch with 1–3 or the mouse wheel.</p>";
+      "</div><p>All seven weapons deploy with Ray. Switch with 1–7 or the mouse wheel.</p>";
     return;
   }
   $("panel").innerHTML =
-    '<div class="kicker">FLIGHT RECORDER / CONFIGURATION</div><h3>Options</h3><label>Difficulty<select id="difficulty"><option value="story">Story</option><option value="standard">Standard</option><option value="nightmare">Nightmare</option></select></label><label>Render quality<select id="quality"><option value="high">High</option><option value="balanced">Balanced</option></select></label><label>Master volume<input type="range" id="volume" min="0" max="1" step=".05"></label><label>Look sensitivity<input type="range" id="sensitivity" min=".35" max="2.5" step=".05"></label><label>Lightning flashes<input type="checkbox" id="flashes"></label><p>WASD move · Mouse look · Left click fire · Right click aim · Q echo lure · M tracker · Shift sprint · R reload · E use · F torch · Esc pause. Arrow keys turn and move, Space fires, and Page Up / Down aim vertically.</p>';
+    '<div class="kicker">FLIGHT RECORDER / CONFIGURATION</div><h3>Options</h3><label>Difficulty<select id="difficulty"><option value="story">Story</option><option value="standard">Standard</option><option value="nightmare">Nightmare</option></select></label><label>Render quality<select id="quality"><option value="high">High</option><option value="balanced">Balanced</option></select></label><label>Master volume<input type="range" id="volume" min="0" max="1" step=".05"></label><label>Look sensitivity<input type="range" id="sensitivity" min=".35" max="2.5" step=".05"></label><label>Lightning flashes<input type="checkbox" id="flashes"></label><p>WASD move · Mouse look · Left click fire · Right click aim · Q echo lure · M tracker · Shift sprint · R reload · E use · F torch · Esc pause. Space jumps · V switches camera · H shows all controls.</p>';
   for (const key of Object.keys(opts)) {
     const e = $(key);
     if (!e) continue;
@@ -306,7 +307,7 @@ function briefing() {
     m.name,
     "Follow the amber route on your tracker. " +
       (save.stage < 2 ? m.tasks[save.stage][1] : m.exit) +
-      ". WASD moves, the mouse aims, and E uses a console. Press Q to throw an echo lure and draw creatures away.",
+      ". WASD moves, Space jumps, and E uses a console. V switches camera. Press H to pause and see every shortcut.",
     [btn("Enter sector ↗", resume, true), btn("Command deck", home)],
   );
   overlay.className = "scout";
@@ -428,8 +429,12 @@ const callbacks = {
     dialog(
       "FLIGHT RECORDER  /  " + (disk ? "SAVED" : "SESSION ONLY"),
       "On standby",
-      "WASD move · Shift sprint · E use · Q echo lure · F torch · M tracker · R reload · 1–3 switch weapons. Follow the amber tracker route to your objective.",
-      [btn("Resume ↗", resume, true), btn("Command deck", home)],
+      "WASD move · Shift sprint · E use · Q echo lure · F torch · M tracker · R reload · 1–7 switch weapons · Space jump · V camera. Follow the amber tracker route to your objective.",
+      [
+        btn("Resume ↗", resume, true),
+        btn("Controls", showHelp),
+        btn("Command deck", home),
+      ],
     );
   },
   dead() {
@@ -512,7 +517,50 @@ $("deploy").onclick = () => {
     intro(0);
   }
 };
+let closeHelp = null;
+function showHelp() {
+  if (mode === "help") {
+    closeHelp();
+    return;
+  }
+  if (!["home", "paused", "playing"].includes(mode)) return;
+  const prior = mode;
+  if (prior === "playing") {
+    halt();
+    quiet();
+    commit(record());
+  }
+  mode = "help";
+  closeHelp = () => {
+    closeHelp = null;
+    if (prior === "playing") resume();
+    else if (prior === "paused") {
+      mode = "playing";
+      callbacks.pause();
+    } else {
+      overlay.hidden = true;
+      mode = "home";
+    }
+  };
+  dialog("OPERATOR RAY  /  H OR ?", "Controls", "", [
+    btn(prior === "playing" ? "Resume ↗" : "Back", closeHelp, true),
+  ]);
+  const box = overlay.querySelector(".dialog");
+  box.classList.add("helpPanel");
+  box.querySelector("p").replaceWith(shortcutList());
+}
+$("controlsKey").onclick = showHelp;
 addEventListener("keydown", (e) => {
+  if (
+    !e.repeat &&
+    (e.code === "KeyH" ||
+      e.key === "?" ||
+      (mode === "help" && e.code === "Escape"))
+  ) {
+    e.preventDefault();
+    showHelp();
+    return;
+  }
   if (
     mode === "film" &&
     ["Space", "Enter", "Escape"].includes(e.code) &&
