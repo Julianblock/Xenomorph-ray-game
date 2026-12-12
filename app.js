@@ -65,3 +65,32 @@ function cancelFilm() {
   stopVoice();
   sceneStep = null;
 }
+function btn(text, action, primary = false) {
+  let b = document.createElement("button");
+  b.className = primary ? "primary" : "secondary";
+  b.textContent = text;
+  b.onclick = action;
+  return b;
+}
+function dialog(k, title, copy, buttons) {
+  cancelFilm();
+  overlay.hidden = false;
+  overlay.className = "";
+  overlay.innerHTML =
+    '<div class="dialog"><div class="kicker"></div><h3></h3><p></p><div class="buttons"></div></div>';
+  overlay.querySelector(".kicker").textContent = k;
+  overlay.querySelector("h3").textContent = title;
+  overlay.querySelector("p").textContent = copy;
+  overlay.querySelector(".buttons").append(...buttons);
+}
+function home() {
+  cancelFilm();
+  if (live) halt();
+  live = false;
+  mode = "home";
+  overlay.hidden = true;
+  $("home").hidden = false;
+  $("hud").hidden = true;
+  quiet();
+  showTab("campaign");
+}
