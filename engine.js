@@ -630,3 +630,26 @@ function tickPulse(dt) {
     $("pulseAlert").textContent = "";
   }
 }
+function siegeTick(dt) {
+  defense = Math.max(0, defense - dt);
+  while (wave < siege.length && defense <= siege[wave].at) launchWave();
+  tickPulse(dt);
+  const alive = boss?.hp > 0;
+  const bossVisible = alive && boss.delay <= 0;
+  $("boss").hidden = !bossVisible;
+  if (bossVisible)
+    $("vital").style.transform = "scaleX(" + boss.hp / profiles.cantor.hp + ")";
+  $("obj").innerHTML =
+    "MAST ALIGNMENT<b>" +
+    (defense > 0
+      ? "Hold the deck · " + Math.ceil(defense) + " s"
+      : "Silence the Cantor") +
+    "</b>";
+  if (!defense && !alive && running) {
+    guardReady = true;
+    say("UPLINK READY  //  Return to the transmitter", 6);
+    fx(525, 1040, 0.4);
+    updateObjective();
+    api.save(record());
+  }
+}
