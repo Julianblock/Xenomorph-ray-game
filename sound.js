@@ -42,3 +42,24 @@ export function weatherSound(w) {
 export function quiet() {
   ctx?.suspend().catch(() => {});
 }
+export function fx(f, end, d = 0.15, type = "sine", power = 0.23) {
+  if (!ctx) return;
+  let o = ctx.createOscillator(),
+    g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(
+    Math.max(1, end),
+    ctx.currentTime + d,
+  );
+  g.gain.setValueAtTime(power, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d);
+  o.connect(g).connect(bus);
+  o.start();
+  o.stop(ctx.currentTime + d + 0.01);
+  o.onended = () => {
+    g.disconnect();
+    o.disconnect();
+  };
+}
+
