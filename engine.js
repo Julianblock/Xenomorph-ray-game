@@ -1,3 +1,4 @@
+import { snowTracks } from "./snow-tracks.js";
 import { contact } from "./frontier-materials.js";
 import { flakeMap } from "./atmosphere.js";
 import { makeRay } from "./operator.js";
@@ -341,6 +342,8 @@ export function prepare(save, opts, callbacks) {
     data.level,
     data.terrain ?? nativeTerrain[data.level],
   );
+  if (world.terrainId === "polar" || world.ice)
+    world.tracks = snowTracks(scene);
   scene.traverse((o) => {
     if (o.isMesh) o.layers.enable(1);
   });
@@ -1412,6 +1415,7 @@ function loop(now) {
   }
   const vacuum = world.terrainId === "comet" || world.terrainId === "orbit";
   world.region?.update(clock);
+  world.tracks?.(clock, cam.position, yaw, lift);
   storm = vacuum
     ? 0
     : world.indoors
