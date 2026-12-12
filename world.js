@@ -27,7 +27,7 @@ const steel = metal(0x647272),
   rust = metal(0x96714d),
   black = metal(0x172526),
   shell = metal(0x24373b, 0.19, 0.74),
-  bone = metal(0xc0c4ae),
+  bone = metal(0x818c83, 0.29, 0.59),
   rubber = metal(0x373d40, 0.8, 0.12);
 const wall = new T.MeshStandardMaterial({
   map: wallTex,
@@ -317,6 +317,31 @@ function buildChorus(kind) {
       );
     }
   }
+  curve(
+    body,
+    [
+      V(0, 0.625, 0.375),
+      V(0, 0.36, 0.302),
+      V(0, 0.034, 0.189),
+      V(0, -0.17, 0.055),
+    ],
+    0.045,
+    shell,
+  );
+  for (let k = 0; k < 7; k++) {
+    const y = 0.594 - k * 0.093;
+    lump(
+      body,
+      0,
+      y,
+      0.368 - 0.026 * k,
+      0.062 - k * 0.003,
+      0.06,
+      0.043,
+      carapace,
+      0.19,
+    );
+  }
   head.name = "head";
   for (const s of [-1, 1]) {
     let arm = new T.Group();
@@ -331,9 +356,46 @@ function buildChorus(kind) {
     sinew(arm, elbow, wrist, 0.081, 0.1, tendon);
     curve(arm, [elbow, V(s * 0.36, -0.43, -0.01), wrist], 0.047, carapace);
     lump(arm, wrist.x, wrist.y, wrist.z, 0.084, 0.065, 0.112);
+    for (let j = 0; j < 4; j++) {
+      const u = j / 3;
+      curve(
+        arm,
+        [
+          V(s * 0.021, 0.135 - u * 0.095, 0.073),
+          V(s * 0.149, -0.076 - u * 0.02, 0.089 - u * 0.041),
+          V(s * 0.217, -0.233, 0.037 - u * 0.043),
+          elbow,
+        ],
+        0.022,
+        j === 0 ? shell : tendon,
+      );
+      curve(
+        arm,
+        [
+          elbow,
+          V(s * (0.294 + u * 0.056), -0.369 + u * 0.041, 0.147),
+          V(s * 0.35, -0.451, 0.31),
+        ],
+        0.023,
+        carapace,
+      );
+      const f = elbow.clone().lerp(wrist, 0.16 + j * 0.197);
+      link(
+        arm,
+        f,
+        f.clone().add(V(s * (0.178 - u * 0.068), 0.066, -0.153)),
+        0.041,
+        shell,
+        cone,
+      );
+    }
     for (let k = 0; k < 4; k++) {
       let x = wrist.x + s * (k - 1.5) * 0.04;
-      let tip = V(x + s * 0.09, -0.63, 0.53 + k * 0.016);
+      let tip = V(
+        x + s * (0.043 + (k - 1) * 0.034),
+        -0.636 - k * 0.009,
+        0.594 - Math.abs(k - 1) * 0.041,
+      );
       curve(
         arm,
         [V(x, -0.5, 0.36), V(x + s * 0.045, -0.54, 0.48), tip],
@@ -343,7 +405,7 @@ function buildChorus(kind) {
       link(
         arm,
         tip,
-        V(tip.x - s * 0.018, tip.y - 0.078, tip.z + 0.035),
+        V(tip.x - s * 0.018, tip.y - 0.123, tip.z + 0.018),
         0.018,
         bone,
         cone,
@@ -362,6 +424,19 @@ function buildChorus(kind) {
     sinew(leg, knee, heel, 0.085, 0.104, tendon);
     curve(leg, [knee, V(s * 0.28, -0.52, 0.005), heel], 0.041, carapace);
     sinew(leg, heel, foot, 0.052, 0.071, tendon);
+    for (let i = 0; i < 3; i++) {
+      const mid = knee.clone().lerp(heel, 0.22 + i * 0.21);
+      curve(
+        leg,
+        [
+          V(mid.x + s * 0.082, mid.y + 0.048, mid.z - 0.041),
+          V(mid.x + s * 0.057, mid.y - 0.033, mid.z + 0.089),
+          V(mid.x - s * 0.064, mid.y - 0.012, mid.z + 0.064),
+        ],
+        0.019,
+        shell,
+      );
+    }
     for (let k = 0; k < 3; k++) {
       let x = s * (0.28 + k * 0.079);
       curve(leg, [foot, V(x, -0.91, 0.26), V(x, -0.91, 0.39)], 0.03, carapace);
