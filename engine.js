@@ -201,7 +201,7 @@ function init() {
       e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
-    if (/^Digit[1-3]$/.test(e.code)) equip(Number(e.code.at(-1)) - 1);
+    if (/^Digit[1-7]$/.test(e.code)) equip(Number(e.code.at(-1)) - 1);
     if (e.code === "Space") fire();
     if (e.code === "KeyR") load();
     if (e.code === "KeyE") interact();
@@ -245,7 +245,8 @@ function init() {
   addEventListener(
     "wheel",
     (e) => {
-      if (running) equip((slot + (e.deltaY > 0 ? 1 : 2)) % 3);
+      if (running)
+        equip((slot + Math.sign(e.deltaY) + guns.length) % guns.length);
     },
     { passive: true },
   );
@@ -278,8 +279,8 @@ export function prepare(save, opts, callbacks) {
   stage = data.stage;
   hp = data.hp;
   slot = data.slot;
-  mags = [...data.mags];
-  stock = [...data.stock];
+  mags = guns.map((g, i) => data.mags[i] ?? g.mag);
+  stock = guns.map((g, i) => data.stock[i] ?? g.reserve ?? 0);
   killed = [...data.killed];
   seenKits = [...(data.kits || [])];
   scene = new T.Scene();
@@ -897,7 +898,7 @@ export function fresh(level = 0) {
     hp: 100,
     slot: 1,
     mags: guns.map((g) => g.mag),
-    stock: [0, 144, 30],
+    stock: guns.map((g) => g.reserve ?? 0),
     killed: [],
     kits: [],
   };
@@ -1005,10 +1006,11 @@ function fire() {
   const g = guns[slot];
   mags[slot]--;
   cool = g.delay;
-  kick = slot === 2 ? 1 : 0.55;
+  kick = g.pellets > 1 ? 1 : slot === 4 ? 0.32 : 0.55;
   flash.color.setHex(g.color);
   flash.intensity = 13;
   pulseSound(slot);
+  if (slot === 5 && !mags[slot]) fx(1680, 1240, 0.46, "sine", 0.17);
   cam.updateMatrixWorld(true);
   let origin = cam.position.clone(),
     start = cam.localToWorld(v(0.24 * (1 - aimBlend), -0.18, -0.85));
@@ -1054,11 +1056,16 @@ function fire() {
       }
     }
     end.copy(origin).addScaledVector(rd, dist);
-    if (!p || slot === 2) particle(start, end, g.color);
+    if (!p || g.pellets > 1) particle(start, end, g.color);
     if (hit) {
       marked = true;
       hit.hp -= g.damage;
       hit.active = true;
+      if (slot === 3 && hit.rush) {
+        hit.rush = null;
+        hit.root.position.y = 0;
+        hit.leapCooldown = 2.3;
+      }
       hit.flinch = hit === boss ? 0 : 0.06;
       spark(end, 0xbad17d);
       if (hit.hp <= 0) {
@@ -1340,6 +1347,7 @@ function loop(now) {
     let kit = kits[i];
     if (kit.mesh.position.distanceTo(cam.position) < 2.15) {
       hp = Math.min(100, hp + 28);
+      for (let n = 3; n < guns.length; n++) stock[n] += guns[n].mag;
       stock[1] += 42;
       stock[2] += 6;
       seenKits.push(kit.id);
