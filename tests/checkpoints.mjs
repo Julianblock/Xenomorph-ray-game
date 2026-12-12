@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+const b = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: ["--enable-unsafe-swiftshader"],
+});
+const p = await b.newPage({ viewport: { width: 960, height: 640 } });
+let errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+const url = pathToFileURL(resolve("Blackrain.html")).href;
+await p.goto(url);
+const key = "blackrain.campaign.1";
+async function seed(changes) {
+  await p.evaluate(
+    ({ key, changes }) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          level: 0,
+          stage: 0,
+          pos: [30, 1.72, 16],
+          yaw: 0,
+          hp: 100,
+          slot: 1,
+          mags: [14, 36, 6],
+          stock: [0, 144, 30],
+          kits: [],
+          killed: [],
+          ...changes,
+        }),
+      );
+      localStorage.setItem(
+        "blackrain.options.1",
+        JSON.stringify({ quality: "balanced" }),
+      );
+    },
+    { key, changes },
+  );
+  await p.reload();
+  await p.locator("#deploy").click();
+  await p.getByText("Enter sector ↗").click();
+  await p.waitForTimeout(700);
+}
+async function hold(code, ms) {
+  await p.keyboard.down(code);
+  await p.waitForTimeout(ms);
+  await p.keyboard.up(code);
+}
