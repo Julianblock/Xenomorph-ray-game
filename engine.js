@@ -63,6 +63,7 @@ let keys = new Set(),
   effects = [],
   reload = 0,
   cool = 0,
+  readyAt = 0,
   kick = 0,
   hurt = 0,
   radio = 0,
@@ -399,6 +400,7 @@ export function prepare(save, opts, callbacks) {
   model = new T.Group();
   hand.add(model);
   equip(slot);
+  readyAt = 0;
   torch = new T.SpotLight(0xe7f3df, 25, 36, 0.55, 0.7, 1.25);
   torch.layers.set(1);
   cam.layers.enable(1);
@@ -1000,7 +1002,7 @@ function equip(n) {
   rayModel.equip(model);
   reload = 0;
   kick = 0.12;
-  cool = 0.2;
+  readyAt = performance.now() + 200;
 }
 function load() {
   if (reload || mags[slot] === guns[slot].mag || (slot > 0 && !stock[slot]))
@@ -1087,7 +1089,13 @@ function spark(where, color, size = 0.12) {
   effects.push({ mesh, life: 0.13, max: 0.13 });
 }
 function fire() {
-  if (cool > 0 || reload || (zoom && keys.has("KeyC"))) return;
+  if (
+    cool > 0 ||
+    performance.now() < readyAt ||
+    reload ||
+    (zoom && keys.has("KeyC"))
+  )
+    return;
   if (!mags[slot]) {
     load();
     cool = 0.2;
