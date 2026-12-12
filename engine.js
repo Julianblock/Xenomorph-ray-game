@@ -435,3 +435,54 @@ export function prepare(save, opts, callbacks) {
   cam.rotation.set(pitch, yaw, 0, "YXZ");
   renderer.render(scene, cam);
 }
+const profiles = {
+  echo: { hp: 78, speed: 3.1, damage: 12 },
+  runner: { hp: 49, speed: 4.55, damage: 9 },
+  brute: { hp: 174, speed: 2.66, damage: 19 },
+  cantor: { hp: 480, speed: 2.15, damage: 23 },
+};
+function spawnFoe(id, x, z, kind, delay = 0, saved = null) {
+  if (killed.includes(id)) return;
+  const model = alien(kind);
+  const pos = model.root.position;
+  pos.set(x * CELL, 0, z * CELL);
+  if (saved) {
+    const restored = v().fromArray(saved.p);
+    if (open(...cell(restored))) pos.copy(restored);
+    else if (id >= 20) pos.set(12 * CELL, 0, 4 * CELL);
+    pos.y = saved.fall ?? 0;
+  }
+  model.root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.layers.enable(1);
+    }
+  });
+  const waiting = saved?.delay ?? delay;
+  model.root.visible = waiting <= 0;
+  model.root.rotation.y =
+    saved?.yaw ?? Math.atan2(cam.position.x - pos.x, cam.position.z - pos.z);
+  scene.add(model.root);
+  const profile = profiles[kind];
+  const foe = {
+    ...model,
+    ...profile,
+    id,
+    kind,
+    hp: saved?.hp ?? profile.hp,
+    active: saved?.active ?? false,
+    delay: waiting,
+    attack: 1.2,
+    nav: 0,
+    track: [],
+    phase: id * 1.72,
+    flinch: 0,
+    rush: null,
+    leapCooldown: 1.3,
+    strike: 0,
+    fall: saved?.fall ?? 0,
+  };
+  foes.push(foe);
+  if (id === cantorId) boss = foe;
+}
