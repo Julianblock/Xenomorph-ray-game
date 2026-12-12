@@ -67,3 +67,8 @@ await p.getByText("Resume campaign").click();
 await p.getByText("Enter sector ↗").click();
 await p.waitForTimeout(350);
 assert.match(await p.locator("#weapon").innerText(), /36/);
+await seed({ hp: 1, pos: [30, 1.72, 10], killed: [1, 2] });
+await p.getByText("Signal lost", { exact: true }).waitFor({ timeout: 20000 });
+await p.getByText("Retry checkpoint ↗").click();
+assert(await p.locator("#hud").isVisible());
+console.log("death + retry passed");
