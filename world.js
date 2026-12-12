@@ -124,3 +124,19 @@ function curve(group, points, r, material) {
   group.add(mesh);
   return mesh;
 }
+function combine(group) {
+  for (const g of group.children.filter((c) => c.isGroup)) combine(g);
+  const groups = new Map();
+  for (const o of group.children.filter((c) => c.isMesh)) {
+    o.updateMatrix();
+    const geom = o.geometry.clone().applyMatrix4(o.matrix);
+    if (!groups.has(o.material)) groups.set(o.material, []);
+    groups.get(o.material).push(geom);
+    group.remove(o);
+  }
+  for (const [mat, geos] of groups) {
+    const geometry = mergeGeometries(geos);
+    geos.forEach((g) => g.dispose());
+    group.add(new T.Mesh(geometry, mat));
+  }
+}
