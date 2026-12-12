@@ -47,3 +47,21 @@ function commit(s) {
   save = s ? { ...s, savedAt: Date.now() } : null;
   put(SAVE, save);
 }
+function voice(id) {
+  stopVoice();
+  if (!opts.volume) return;
+  narrator = new Audio(window.VOICE[id]);
+  narrator.volume = opts.volume;
+  narrator.play().catch(() => {});
+}
+function stopVoice() {
+  if (narrator) {
+    narrator.pause();
+    narrator = null;
+  }
+}
+function cancelFilm() {
+  clearTimeout(timer);
+  stopVoice();
+  sceneStep = null;
+}
