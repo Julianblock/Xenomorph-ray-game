@@ -143,3 +143,125 @@ nav .selected {
   font-size: 14px;
   margin-top: 4px;
 }
+#campaign {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.pitch {
+  margin: clamp(32px, 8vh, 100px) 0 36px;
+}
+.eyebrow,
+.sectionLabel,
+footer,
+.kicker,
+.chapter small,
+#hud,
+.secondary,
+small {
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.1em;
+}
+.eyebrow,
+.kicker {
+  color: var(--amber);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.eyebrow s {
+  width: 29px;
+  height: 2px;
+  background: var(--amber);
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+h1 {
+  font: clamp(76px, 9vw, 155px)/0.93 Barlow;
+  letter-spacing: -0.034em;
+  margin: 14px 0 6px;
+  color: #eeeee4;
+  text-shadow: 0 2px 30px #08101280;
+}
+h2 {
+  font: clamp(21px, 2.3vw, 35px)/1.2 Barlow;
+  letter-spacing: 0.31em;
+}
+p {
+  color: #c4cecb;
+  line-height: 1.65;
+}
+.pitch p {
+  margin: 20px 0 24px;
+  font-size: 16px;
+}
+.primary,
+.secondary {
+  padding: 13px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 42px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+.primary {
+  background: var(--amber);
+  color: #1c170e;
+  font: 700 13px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.primary b {
+  font-size: 19px;
+}
+.primary:hover {
+  background: #ffd399;
+}
+.secondary {
+  color: #e0e8e5;
+  background: #102024d9;
+  border-color: var(--line);
+  text-transform: uppercase;
+}
+.secondary:hover {
+  background: #223538;
+}
+#saveInfo {
+  display: block;
+  margin-top: 9px;
+  color: #aebbb5;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.sectionLabel {
+  color: #d6dfda;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sectionLabel:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.sectionLabel span {
+  color: #98aaa5;
+  font-size: 9px;
+}
+#cards,
+.inventory {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 20px;
+}
