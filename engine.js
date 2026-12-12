@@ -32,6 +32,8 @@ let rayModel,
   zoom = 0;
 let weaponScene,
   weaponCamera,
+  pulseLight,
+  fillLight,
   aiming = false,
   aimBlend = 0;
 let renderer,
@@ -377,9 +379,15 @@ export function prepare(save, opts, callbacks) {
   weaponScene = new T.Scene();
   weaponScene.environment = scene.environment;
   weaponScene.environmentIntensity = 1.2;
+  weaponScene.environmentRotation.copy(scene.environmentRotation);
+  pulseLight = new T.PointLight(0xff9d57, 0, 1.45, 1.75);
+  pulseLight.position.set(0.05, 0.05, -1.18);
+  weaponScene.add(pulseLight);
   weaponScene.add(new T.HemisphereLight(0xbfd8df, 0x473d32, 1.15));
   let keylight = new T.DirectionalLight(0xffd6a2, 1.4);
   keylight.position.set(-2, 3, -2);
+  fillLight = keylight;
+  if (world.region) keylight.color.copy(world.moon.color);
   weaponScene.add(keylight);
   let rim = new T.DirectionalLight(0x83c8df, 1.15);
   rim.position.set(3, 1, 2);
@@ -1595,6 +1603,9 @@ function loop(now) {
   }
   renderer.render(scene, viewCam);
   if (viewCam !== cam) return;
+  fillLight.intensity = 1.76 + lightning * (settings.flashes ? 4 : 0.36);
+  pulseLight.color.copy(flash.color);
+  pulseLight.intensity = flash.intensity * (settings.flashes ? 0.19 : 0.055);
   renderer.autoClear = false;
   renderer.clearDepth();
   renderer.render(weaponScene, weaponCamera);
