@@ -543,3 +543,25 @@ function launchWave() {
   lightning = 1;
   thunder = 0.42;
 }
+function attackAngle(pos) {
+  return Math.atan2(pos.x - cam.position.x, cam.position.z - pos.z) + yaw;
+}
+function warn(pos, impact = false) {
+  const marker = $("bearing");
+  marker.style.transform =
+    "translate(-50%,-50%) rotate(" + attackAngle(pos) + "rad)";
+  marker.classList.toggle("impact", impact);
+  warningTime = impact ? 0.66 : 0.48;
+}
+function injure(amount, pos) {
+  if (age < 2.45 || hurt > 0.42) return;
+  const multiplier = { story: 0.4, standard: 1, nightmare: 1.38 }[
+    settings.difficulty
+  ];
+  hp = Math.max(0, hp - Math.ceil(amount * multiplier));
+  hurt = 0.87;
+  warn(pos, true);
+  clang(Math.sin(attackAngle(pos)));
+  fx(112, 28, 0.41, "triangle", 0.43);
+  if (!hp) api.dead();
+}
