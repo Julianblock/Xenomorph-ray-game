@@ -107,3 +107,51 @@ function slide(o, dx, dz) {
   if (free(o.x + dx, o.z)) o.x += dx;
   if (free(o.x, o.z + dz)) o.z += dz;
 }
+function path(from, to) {
+  const [sx, sz] = cell(from),
+    [tx, tz] = cell(to),
+    q = [[sx, sz]],
+    prev = new Map([[sx + "," + sz, null]]);
+  for (let i = 0; i < q.length; i++) {
+    let [x, z] = q[i];
+    if (x === tx && z === tz) {
+      let out = [];
+      for (let k = x + "," + z; prev.get(k); k = prev.get(k)) {
+        let [a, b] = k.split(",").map(Number);
+        out.unshift(v(a * CELL, 0, b * CELL));
+      }
+      return out;
+    }
+    for (const [a, b] of [
+      [x - 1, z],
+      [x + 1, z],
+      [x, z - 1],
+      [x, z + 1],
+    ]) {
+      let k = a + "," + b;
+      if (open(a, b) && !prev.has(k)) {
+        prev.set(k, x + "," + z);
+        q.push([a, b]);
+      }
+    }
+  }
+  return [];
+}
+function sight(a, b) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    n = Math.ceil(Math.hypot(dx, dz) / 0.4);
+  for (let i = 1; i < n; i++)
+    if (
+      !open(
+        Math.round((a.x + (dx * i) / n) / CELL),
+        Math.round((a.z + (dz * i) / n) / CELL),
+      )
+    )
+      return false;
+  return true;
+}
+function target() {
+  if (defense === 0 && !guardReady && boss?.hp > 0) return boss.root.position;
+  return world.sites[stage < 2 ? mission.tasks[stage][0] : "X"];
+}
