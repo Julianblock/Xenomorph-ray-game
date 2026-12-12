@@ -121,3 +121,27 @@ export function rumble() {
   noise(220, 63, 1.75, 0.7, 0.55, 0.41, 0.6);
   fx(82, 24, 1.3, "triangle", 0.25);
 }
+let beat = 0,
+  nextBeat = 0,
+  nextHeart = 0;
+export function tension(pressure, health) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (health <= 35 && now >= nextHeart) {
+    fx(99, 40, 0.19, "sine", 0.32);
+    noise(158, 65, 0.21, 0.9, 0, 0.16);
+    nextHeart = now + 0.53 + health * 0.009;
+  }
+  if (now < nextBeat) return;
+  const pitch = [55, 55, 82.41, 55, 58.27, 55, 73.42, 51.91][beat % 8];
+  if (pressure > 0.05) {
+    if (beat % 2 === 0)
+      fx(pitch, pitch * 0.985, 0.59, "triangle", 0.21 * pressure);
+    fx(117, 37, 0.23, "sine", 0.29 * pressure);
+    if (beat % 4 === 2) noise(1310, 214, 0.25, 0.27 * pressure, -0.2);
+    if (pressure > 0.6)
+      noise(5400, 2460, 0.115, 0.08, beat % 2 ? 0.6 : -0.6, 0.102);
+  }
+  nextBeat = now + 0.41 - pressure * 0.21;
+  beat++;
+}
