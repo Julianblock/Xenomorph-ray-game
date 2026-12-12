@@ -1148,3 +1148,270 @@ function radar() {
   g.closePath();
   g.fill();
 }
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (preview) {
+    let t = (now * 0.00019) % 6.28,
+      s = world.sites.S,
+      g = world.sites.A;
+    hand.visible = false;
+    cam.position.set(
+      s.x + Math.sin(t) * 1.6,
+      world.indoors ? 3.45 : 5.5 + Math.sin(t * 0.8) * 0.5,
+      s.z + Math.cos(t) * 1.25,
+    );
+    cam.lookAt(g.x, world.indoors ? 1.7 : 3.2, g.z);
+    renderer.render(scene, cam);
+    return;
+  }
+  if (!running) return;
+  const dt = Math.min((now - last) / 1000, 0.055);
+  last = now;
+  clock += dt;
+  age += dt;
+  yaw +=
+    ((keys.has("ArrowLeft") ? 1 : 0) - (keys.has("ArrowRight") ? 1 : 0)) *
+    dt *
+    1.65;
+  pitch = clamp(
+    pitch +
+      ((keys.has("PageUp") ? 1 : 0) - (keys.has("PageDown") ? 1 : 0)) * dt,
+    -1.27,
+    1.27,
+  );
+  cam.rotation.set(pitch, yaw, 0, "YXZ");
+  let f =
+      +(keys.has("KeyW") || keys.has("ArrowUp")) -
+      +(keys.has("KeyS") || keys.has("ArrowDown")),
+    s = +keys.has("KeyD") - +keys.has("KeyA"),
+    moving = f || s,
+    speed =
+      ((keys.has("ShiftLeft") || keys.has("ShiftRight") ? 5.8 : 3.75) * dt) /
+      (f && s ? 1.414 : 1);
+  if (moving) {
+    slide(
+      cam.position,
+      (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed,
+      (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed,
+    );
+    step += speed * 2.6;
+    let old = Math.floor((step - speed * 2.6) / Math.PI);
+    if (Math.floor(step / Math.PI) !== old) fx(81, 32, 0.09, "triangle", 0.14);
+  }
+  if ((ambientAge += dt) > 0.4) {
+    ambientAge = 0;
+    const list = world.lamps
+      .slice()
+      .sort(
+        (a, b) =>
+          (a.x - cam.position.x) ** 2 +
+          (a.z - cam.position.z) ** 2 -
+          (b.x - cam.position.x) ** 2 -
+          (b.z - cam.position.z) ** 2,
+      );
+    localLights.forEach((l, i) => {
+      const p = list[i];
+      if (p) {
+        l.position.set(p.x, p.y, p.z);
+        l.color.setHex(p.color);
+        l.intensity = 14;
+      }
+    });
+  }
+  aimBlend += (Number(aiming) - aimBlend) * Math.min(1, dt * 10);
+  if (Math.abs(cam.fov - (71 - aimBlend * 17)) > 0.03) {
+    cam.fov = 71 - aimBlend * 17;
+    cam.updateProjectionMatrix();
+  }
+  cam.position.y = 1.72 + (moving ? Math.sin(step * 2) * 0.032 : 0);
+  kick = Math.max(0, kick - dt * 5);
+  hand.position.set(
+    0.28 * (1 - aimBlend) + Math.sin(step) * 0.009,
+    -0.248 +
+      aimBlend * 0.075 +
+      Math.cos(step * 2) * 0.007 -
+      (reload ? 0.14 : 0),
+    -0.57 + aimBlend * 0.03 + kick * 0.09,
+  );
+  hand.rotation.set(
+    kick * 0.16 - (reload ? 0.44 : 0),
+    -0.26 * aimBlend,
+    reload ? -0.32 : 0,
+  );
+  cool -= dt;
+  if (reload > 0) {
+    reload -= dt;
+    if (reload <= 0) {
+      reload = 0;
+      let added = slot
+        ? Math.min(stock[slot], guns[slot].mag - mags[slot])
+        : guns[slot].mag - mags[slot];
+      mags[slot] += added;
+      if (slot) stock[slot] -= added;
+      fx(240, 140, 0.08, "square", 0.08);
+    }
+  }
+  cam.rotation.z = hurt * 0.031 * Math.sin(clock * 48);
+  if (held || keys.has("Space")) fire();
+  flash.intensity = Math.max(0, flash.intensity - dt * 105);
+  for (let i = effects.length - 1; i >= 0; i--) {
+    let e = effects[i];
+    e.life -= dt;
+    if (e.velocity) {
+      e.velocity.y -= 9.8 * dt;
+      e.mesh.position.addScaledVector(e.velocity, dt);
+    }
+    e.mesh.material.opacity = Math.max(0, e.life / e.max);
+    if (e.life <= 0) {
+      scene.remove(e.mesh);
+      if (e.geom) e.mesh.geometry.dispose();
+      e.mesh.material.dispose();
+      effects.splice(i, 1);
+    }
+  }
+  storm = world.indoors
+    ? 0.16
+    : 0.45 +
+      0.32 * Math.sin(clock * 0.07 + data.level) +
+      0.17 * Math.sin(clock * 0.18);
+  world.moon.intensity =
+    (world.indoors ? 0.48 : 1.2) -
+    storm * 0.65 +
+    lightning * (settings.flashes ? 4 : 0.28);
+  scene.fog.density = world.baseFog + storm * 0.012;
+  lightning = Math.max(0, lightning - dt * 3.5);
+  if (!world.indoors && (nextStorm -= dt) < 0) {
+    lightning = 0.9;
+    thunder = 1.1;
+    nextStorm = 9 + Math.random() * 19;
+  }
+  if (thunder > 0 && (thunder -= dt) <= 0) rumble();
+  weatherSound(storm);
+  let a = weather.geometry.attributes.position.array;
+  weather.position.set(cam.position.x, 0, cam.position.z);
+  const gust = world.indoors ? 0 : 1.4 + storm * 5;
+  for (let i = 0; i < a.length; i += 6) {
+    a[i] += gust * dt;
+    a[i + 1] -= (8 + storm * 9) * dt;
+    if (a[i + 1] < 0) {
+      a[i + 1] = world.indoors ? 4.6 : 14;
+      a[i] = (Math.random() - 0.5) * 42;
+      a[i + 2] = (Math.random() - 0.5) * 42;
+    }
+    a[i + 3] = a[i] + gust * 0.039;
+    a[i + 4] = a[i + 1] - 0.4 - storm * 0.34;
+    a[i + 5] = a[i + 2] + 0.02;
+  }
+  weather.geometry.attributes.position.needsUpdate = true;
+  decoyReady = Math.max(0, decoyReady - dt);
+  decoyTimer = Math.max(0, decoyTimer - dt);
+  if (decoy) {
+    decoy.visible = decoyTimer > 0;
+    if (decoy.visible && (decoyBeat -= dt) <= 0) {
+      decoyBeat = 0.9;
+      fx(620, 880, 0.12, "sine", 0.11);
+      spark(decoy.position, 0x8cffe8, 0.27);
+    }
+  }
+  if (defense >= 0 && !guardReady) siegeTick(dt);
+  if (!running) return;
+  let pressure = defense >= 0 && !guardReady ? 0.65 : 0;
+  for (const enemy of foes) {
+    if (enemy.hp <= 0) {
+      enemy.deathAge += dt;
+      enemy.root.rotation.z = Math.min(1.48, enemy.deathAge * 4);
+      enemy.root.position.y =
+        Math.min(0.2, enemy.deathAge) -
+        Math.max(0, enemy.deathAge - 1.6) * 0.64;
+      enemy.root.visible = enemy.deathAge < 3.2;
+      continue;
+    }
+    pursue(enemy, dt);
+    if (!running) return;
+    if (enemy.active && !enemy.delay)
+      pressure +=
+        Math.max(0, 1 - enemy.root.position.distanceTo(cam.position) / 24) *
+        0.8;
+  }
+  warningTime = Math.max(0, warningTime - dt);
+  $("bearing").style.opacity = Math.min(1, warningTime * 4);
+  tension(Math.min(1, pressure), hp);
+  for (let i = kits.length - 1; i >= 0; i--) {
+    let kit = kits[i];
+    if (kit.mesh.position.distanceTo(cam.position) < 2.15) {
+      hp = Math.min(100, hp + 28);
+      stock[1] += 42;
+      stock[2] += 6;
+      seenKits.push(kit.id);
+      scene.remove(kit.mesh);
+      kits.splice(i, 1);
+      fx(560, 910, 0.17);
+      say("FIELD CACHE  //  Suit patched · ammunition recovered", 3);
+      api.save(record());
+    }
+  }
+  hurt = Math.max(0, hurt - dt);
+  $("damage").style.opacity = hurt;
+  if (radio > 0 && (radio -= dt) <= 0) $("comms").textContent = "";
+  if ((trackerBeat -= dt) <= 0) {
+    const nearest = foes.reduce(
+      (d, a) =>
+        a.hp > 0 && !a.delay
+          ? Math.min(d, a.root.position.distanceTo(cam.position))
+          : d,
+      100,
+    );
+    trackerBeat = clamp(nearest * 0.085, 0.35, 2.4);
+    if (nearest < 19) fx(760, nearest < 8 ? 1450 : 1120, 0.075, "sine", 0.042);
+  }
+  if ((radarTimer -= dt) < 0) {
+    route = path(cam.position, target());
+    radar();
+    radarTimer = 0.19;
+    let range = Math.round(
+      Math.hypot(cam.position.x - target().x, cam.position.z - target().z),
+    );
+    $("hint").textContent =
+      cam.position.distanceTo(target()) < 3.9 && (defense < 0 || guardReady)
+        ? "[ E ]  " + (stage < 2 ? mission.tasks[stage][1] : mission.exit)
+        : "";
+    $("climate").innerHTML =
+      mission.weather.toUpperCase() +
+      "<b>" +
+      (world.indoors
+        ? "DRIP LINE  /  4 °C"
+        : Math.round(12 + storm * 44) + " KM/H  /  WIND") +
+      "</b>";
+    $("status").innerHTML =
+      "SUIT INTEGRITY<b>" +
+      Math.ceil(hp) +
+      "% &nbsp;·&nbsp; " +
+      range +
+      " M TO LINK</b>Q / ECHO " +
+      (decoyReady > 0 ? Math.ceil(decoyReady) + " s" : "READY");
+  }
+  $("weapon").innerHTML =
+    guns[slot].name.toUpperCase() +
+    "<b>" +
+    (reload ? "RELOADING" : mags[slot] + " / " + (slot ? stock[slot] : "∞")) +
+    "</b>";
+  if (
+    (persist += dt) > 5 &&
+    hp > 35 &&
+    (defense < 0 || guardReady) &&
+    !foes.some(
+      (e) =>
+        e.hp > 0 &&
+        (e.delay > 0 ||
+          (e.active && e.root.position.distanceTo(cam.position) < 8)),
+    )
+  ) {
+    persist = 0;
+    api.save(record());
+  }
+  renderer.render(scene, cam);
+  renderer.autoClear = false;
+  renderer.clearDepth();
+  renderer.render(weaponScene, weaponCamera);
+  renderer.autoClear = true;
+}
