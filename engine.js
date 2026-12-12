@@ -120,10 +120,10 @@ function slide(o, dx, dz) {
     if (Math.abs(x + dx) >= 0.86 || Math.abs(z + dz) >= 0.64) continue;
     const stride = Math.hypot(dx, dz);
     if (Math.abs(x) >= 0.86) {
-      dz = (Math.sign(z) || 1) * stride;
+      dz = (Math.sign(Math.abs(dz) > Math.abs(dx) ? dz : z) || 1) * stride;
       dx = 0;
     } else {
-      dx = (Math.sign(x) || 1) * stride;
+      dx = (Math.sign(Math.abs(dx) > Math.abs(dz) ? dx : x) || 1) * stride;
       dz = 0;
     }
     break;
