@@ -92,11 +92,11 @@ function noise(from, to, duration, power, pan = 0, delay = 0, resonance = 1.4) {
   };
 }
 export function pulseSound(slot) {
-  const tail = slot === 2 ? 0.68 : 0.29;
+  const tail = [0.3, 0.29, 0.68, 0.43, 0.18, 0.52, 0.76][slot];
   noise(4500, 280, tail, 0.65, 0, 0, 0.8);
   noise(1800, 220, tail * 1.5, 0.14, -0.4, 0.066);
   fx(
-    slot === 0 ? 970 : slot === 1 ? 185 : 138,
+    [970, 185, 138, 159, 282, 121, 103][slot],
     42,
     tail * 0.62,
     "triangle",
@@ -144,4 +144,10 @@ export function tension(pressure, health) {
   }
   nextBeat = now + 0.41 - pressure * 0.21;
   beat++;
+}
+
+export function fracture(lethal) {
+  noise(2850, 360, 0.27, 0.46, 0, 0, 1.1);
+  noise(710, 120, lethal ? 0.68 : 0.27, 0.6, 0, 0.026, 0.8);
+  if (lethal) noise(1260, 65, 1.1, 0.48, 0.2, 0.045, 2.7);
 }
